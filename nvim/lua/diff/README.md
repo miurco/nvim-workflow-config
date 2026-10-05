@@ -1,0 +1,84 @@
+# diff — change signs in the gutter
+
+Shows where you changed each buffer, and lets you pick what "changed" is measured against. No plugin; `vim.text.diff`, `vim.system` and extmarks do the work.
+
+Loaded from `nvim/init.lua` with `require('diff')`.
+
+## Signs
+
+Signs appear on their own as soon as a file opens. They are computed from the buffer, not from the file on disk, so they follow what you type and do not wait for a write.
+
+| Glyph | Group | Meaning |
+|-------|-------|---------|
+| `│` | `Added` | line is new |
+| `│` | `Changed` | line was edited |
+| `_` | `Removed` | lines were deleted below this one |
+| `‾` | `Removed` | lines were deleted above line 1 |
+| `~` | `Changed` | line was edited and lines after it were deleted |
+
+Add and change share the glyph and differ only in colour, so the column stays readable. Colours come from your colourscheme's standard `Added`, `Changed` and `Removed` groups. To override, set `DiffSignAdd`, `DiffSignChange` or `DiffSignDelete` in `config/highlights.lua`.
+
+## Keys and commands
+
+| Command | Action |
+|---------|--------|
+| `:DiffBase` | print the current base |
+| `:DiffBase <rev>` | compare every buffer against `<rev>` |
+| `:DiffBase index` | compare against the index, showing unstaged work only |
+
+| Key | Action |
+|-----|--------|
+| `]c` | next change |
+| `[c` | previous change |
+| `<leader>hp` | preview the change under the cursor |
+
+`<Tab>` after `:DiffBase ` completes `index`, `HEAD`, then your branches, remotes and tags, newest first. `]c` and `[c` stop once per hunk, wrap around the file, and fall through to Vim's own meaning inside a real `:diffsplit`.
+
+`<leader>hp` opens a float with the hunk's base lines as `-` and its buffer lines as `+`, measured against the current base. It closes when the cursor moves, or on `q` or `<Esc>`.
+
+## The base
+
+Defaults to `HEAD`, so out of the box the gutter answers *what have I changed since the last commit on this branch*.
+
+| You want | Base |
+|----------|------|
+| uncommitted work | `HEAD` (default) |
+| everything on this feature | `master`, `main`, `origin/main` |
+| only what is not staged yet | `index` |
+| since three commits back | `HEAD~3` |
+| against a release | any tag or SHA |
+
+The base is global: one setting for all buffers. It is resolved in the repository of the file you are looking at, not in Neovim's working directory, so a branch name works even when those differ. An unresolvable name is reported and the current base is kept.
+
+A file the base revision never knew, including an untracked one, has an empty baseline and so reads as entirely added. A file outside any repository gets no signs and no errors.
+
+## Refresh
+
+| Trigger | Effect |
+|---------|--------|
+| typing | re-diff, 150 ms after the last keystroke |
+| `:w` | re-read the baseline, then re-diff |
+| window regains focus | re-read every baseline, for git used in another pane |
+| `:DiffBase` | re-read every baseline, then re-diff |
+
+## Layout
+
+| File | Purpose |
+|------|---------|
+| `init.lua` | state, autocommands, `:DiffBase`, `]c` / `[c` |
+| `git.lua` | the baseline via `git show <base>:<file>`, async |
+| `hunks.lua` | baseline vs buffer to one sign per line, pure |
+| `signs.lua` | extmarks and highlight groups |
+| `jump.lua` | where `]c` and `[c` land, pure |
+| `preview.lua` | the float for one hunk |
+| `spec/hunks_spec.lua` | `nvim --clean --cmd 'set rtp^=.' -l lua/diff/spec/hunks_spec.lua`, run from `nvim/` |
+
+`hunks.lua` and `jump.lua` hold the logic worth testing and touch nothing outside themselves, which is why they are separate files. Both are callable from a headless Neovim without a buffer or a repository.
+
+## Deliberately absent
+
+Staging, resetting, blame and word-level diff. The module answers *where did I change this, and from what* and nothing else; `lazygit` covers the rest.
+
+## Requires
+
+Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`. Built against 0.13 nightly.

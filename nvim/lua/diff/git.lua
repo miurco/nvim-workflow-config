@@ -1,0 +1,65 @@
+local M = {}
+
+local STAGED = 'index'
+
+local repository_roots = {}
+
+local function object_name(base, relpath)
+	if base == STAGED then
+		return ':' .. relpath
+	end
+	return base .. ':' .. relpath
+end
+
+local function git(cwd, args, on_done)
+	local command = { 'git', '-C', cwd }
+	vim.list_extend(command, args)
+	vim.system(command, { text = true }, function(out)
+		vim.schedule(function() on_done(out) end)
+	end)
+end
+
+local function repository_root(directory, on_done)
+	local known = repository_roots[directory]
+	if known ~= nil then return on_done(known or nil) end
+
+	git(directory, { 'rev-parse', '--show-toplevel' }, function(out)
+		local root = out.code == 0 and vim.trim(out.stdout) or false
+		repository_roots[directory] = root
+		on_done(root or nil)
+	end)
+end
+
+function M.baseline(path, base, on_done)
+	repository_root(vim.fs.dirname(path), function(root)
+		if not root then return on_done(nil) end
+
+		local relpath = vim.fs.relpath(root, path)
+		if not relpath then return on_done(nil) end
+
+		git(root, { 'show', object_name(base, relpath) }, function(out)
+			local unknown_to_this_revision = out.code ~= 0
+			on_done(unknown_to_this_revision and '' or out.stdout)
+		end)
+	end)
+end
+
+function M.resolves(base, in_directory, on_done)
+	if base == STAGED then return on_done(true) end
+	git(in_directory, { 'rev-parse', '--verify', '--quiet', base }, function(out)
+		on_done(out.code == 0)
+	end)
+end
+
+function M.revisions(in_directory)
+	local refs = vim.fn.systemlist({
+		'git', '-C', in_directory, 'for-each-ref', '--sort=-committerdate',
+		'--format=%(refname:short)', 'refs/heads', 'refs/remotes', 'refs/tags',
+	})
+	local always_available = { STAGED, 'HEAD' }
+
+	if vim.v.shell_error ~= 0 then return always_available end
+	return vim.list_extend(always_available, refs)
+end
+
+return M
