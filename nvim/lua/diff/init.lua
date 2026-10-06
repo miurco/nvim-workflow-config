@@ -136,6 +136,18 @@ local function jump(direction)
 	return '<Ignore>'
 end
 
+local function ask_history(hunk, on_done)
+	if hunk.a_count == 0 then return vim.notify('no history, the hunk only adds') end
+	local path, last = vim.api.nvim_buf_get_name(0), hunk.a_start + hunk.a_count - 1
+
+	git.log(path, base, hunk.a_start, last, function(commits)
+		if #commits == 0 then return vim.notify('no history for these lines') end
+		fzf.run({ '--prompt=history> ', '--layout=reverse' }, function(selected)
+			set_base(selected[1]:match('^%x+'), on_done)
+		end, commits)
+	end)
+end
+
 local function open_hunk_window()
 	local bufnr = vim.api.nvim_get_current_buf()
 	local buffer = state[bufnr]
@@ -144,6 +156,7 @@ local function open_hunk_window()
 		text = buffer_text(bufnr),
 		base = base,
 		change_base = function() ask_base(open_hunk_window) end,
+		history = function(hunk) ask_history(hunk, open_hunk_window) end,
 	})
 	if not opened then vim.notify('no changes against ' .. base) end
 end

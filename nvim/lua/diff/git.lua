@@ -44,6 +44,21 @@ function M.baseline(path, base, on_done)
 	end)
 end
 
+function M.log(path, base, first, last, on_done)
+	repository_root(vim.fs.dirname(path), function(root)
+		local relpath = root and vim.fs.relpath(root, path)
+		if not relpath then return on_done({}) end
+
+		local from = base == STAGED and 'HEAD' or base
+		git(root, {
+			'log', '--no-patch', '--format=%h%x09%ar%x09%an%x09%s',
+			'-L' .. first .. ',' .. last .. ':' .. relpath, from,
+		}, function(out)
+			on_done(out.code == 0 and vim.split(vim.trim(out.stdout), '\n', { plain = true }) or {})
+		end)
+	end)
+end
+
 function M.resolves(base, in_directory, on_done)
 	if base == STAGED then return on_done(true) end
 	git(in_directory, { 'rev-parse', '--verify', '--quiet', base }, function(out)

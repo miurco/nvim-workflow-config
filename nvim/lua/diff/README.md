@@ -42,6 +42,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `y` | yank the base version of the hunk, linewise |
 | `u` | put the base version back in the buffer; the file's own `u` undoes it |
 | `b` | pick another base from an fzf list of revisions; the window reopens against it |
+| `h` | fzf list of the commits that touched the hunk's lines (`git log -L`); picking one makes it the base |
 | `<CR>` | close, stay on the hunk |
 | `q` / `<Esc>` | close, go back to where you opened it |
 
