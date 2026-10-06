@@ -16,7 +16,7 @@ Signs appear on their own as soon as a file opens. They are computed from the bu
 | `‾` | `Removed` | lines were deleted above line 1 |
 | `~` | `Changed` | line was edited and lines after it were deleted |
 
-Add and change share the glyph and differ only in colour, so the column stays readable. Colours come from your colourscheme's standard `Added`, `Changed` and `Removed` groups. To override, set `DiffSignAdd`, `DiffSignChange` or `DiffSignDelete` in `config/highlights.lua`.
+Add and change share the glyph and differ only in colour, so the column stays readable. Colours come from your colourscheme's standard `Added`, `Changed` and `Removed` groups. To override, set `DiffSignAdd`, `DiffSignChange` or `DiffSignDelete` in `config/highlights.lua`. The hunk window's background and border are `DiffWindow` and `DiffWindowBorder`, set in the same place.
 
 ## Keys and commands
 

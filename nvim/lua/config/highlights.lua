@@ -18,6 +18,10 @@
 -- Inactive windows a shade darker than Normal (#14161b), so focus is visible
 vim.api.nvim_set_hl(0, 'NormalNC', { bg = '#0f1115' })
 
+-- Diff hunk window a shade lighter than Normal, so it reads as a layer
+vim.api.nvim_set_hl(0, 'DiffWindow', { bg = '#1b1e26' })
+vim.api.nvim_set_hl(0, 'DiffWindowBorder', { fg = '#565f89', bg = '#1b1e26' })
+
 -- Split separators - make them more visible
 vim.api.nvim_set_hl(0, 'WinSeparator', { fg = '#565f89', bold = true })  -- Brighter, bold separator
 vim.api.nvim_set_hl(0, 'VertSplit', { fg = '#565f89', bold = true })     -- Legacy name for compatibility

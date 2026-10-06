@@ -2,6 +2,21 @@ local namespace = vim.api.nvim_create_namespace('diff.window')
 
 local highlights = { ['-'] = 'DiffSignDelete', ['+'] = 'DiffSignAdd' }
 
+local PADDING = ' '
+local BLEND = 10
+
+local function link_highlights()
+	vim.api.nvim_set_hl(0, 'DiffWindow', { link = 'NormalFloat', default = true })
+	vim.api.nvim_set_hl(0, 'DiffWindowBorder', { link = 'FloatBorder', default = true })
+end
+
+link_highlights()
+
+vim.api.nvim_create_autocmd('ColorScheme', {
+	group = vim.api.nvim_create_augroup('diff.window', {}),
+	callback = link_highlights,
+})
+
 local M = {}
 
 local function widest(lines)
@@ -12,9 +27,13 @@ local function widest(lines)
 	return width
 end
 
+local function padded(lines)
+	return vim.tbl_map(function(line) return PADDING .. line .. PADDING end, lines)
+end
+
 local function fill(bufnr, lines)
 	vim.bo[bufnr].modifiable = true
-	vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
+	vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, padded(lines))
 	for index, line in ipairs(lines) do
 		vim.api.nvim_buf_set_extmark(bufnr, namespace, index - 1, 0, {
 			line_hl_group = highlights[line:sub(1, 1)],
@@ -24,13 +43,14 @@ local function fill(bufnr, lines)
 end
 
 local function geometry(source_window, lnum, lines, title, footer)
+	title, footer = PADDING .. title .. PADDING, PADDING .. footer .. PADDING
 	return {
 		relative = 'win',
 		win = source_window,
 		bufpos = { lnum - 1, 0 },
 		row = 1,
 		col = 0,
-		width = math.min(math.max(widest(lines), #title, #footer), vim.o.columns - 4),
+		width = math.min(math.max(widest(padded(lines)), #title, #footer), vim.o.columns - 4),
 		height = math.min(#lines, math.floor(vim.o.lines / 2)),
 		title = title,
 		title_pos = 'left',
@@ -48,6 +68,8 @@ function M.open(source_window, lnum, lines, opts)
 	config.style, config.border = 'minimal', vim.g.border_style or 'rounded'
 	local window = vim.api.nvim_open_win(bufnr, true, config)
 	vim.wo[window].wrap = false
+	vim.wo[window].winblend = BLEND
+	vim.wo[window].winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder'
 
 	local panel = {}
 
