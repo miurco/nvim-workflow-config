@@ -74,11 +74,8 @@ local function lines_of(text)
 end
 
 local function covers(hunk, lnum)
-	local buffer_start, buffer_count = hunk[3], hunk[4]
-	if buffer_count == 0 then
-		return lnum == math.max(buffer_start, 1)
-	end
-	return lnum >= buffer_start and lnum < buffer_start + buffer_count
+	if hunk.b_count == 0 then return lnum == hunk.lnum end
+	return lnum >= hunk.b_start and lnum < hunk.b_start + hunk.b_count
 end
 
 local function prefixed(prefix, lines, start, count)
@@ -89,16 +86,28 @@ local function prefixed(prefix, lines, start, count)
 	return slice
 end
 
-function M.preview(baseline, buffer, lnum)
-	local hunks = vim.text.diff(baseline, buffer, { result_type = 'indices' })
-
-	for _, hunk in ipairs(hunks) do
-		if covers(hunk, lnum) then
-			local preview = prefixed('-', lines_of(baseline), hunk[1], hunk[2])
-			return vim.list_extend(preview, prefixed('+', lines_of(buffer), hunk[3], hunk[4]))
-		end
+function M.list(baseline, buffer)
+	local list = {}
+	for _, hunk in ipairs(vim.text.diff(baseline, buffer, { result_type = 'indices' })) do
+		table.insert(list, {
+			a_start = hunk[1], a_count = hunk[2], b_start = hunk[3], b_count = hunk[4],
+			lnum = math.max(hunk[3], 1),
+		})
 	end
-	return nil
+	return list
+end
+
+function M.at(list, lnum)
+	if #list == 0 then return nil end
+	for index, hunk in ipairs(list) do
+		if covers(hunk, lnum) or hunk.lnum > lnum then return index end
+	end
+	return 1
+end
+
+function M.lines(hunk, baseline, buffer)
+	local lines = prefixed('-', lines_of(baseline), hunk.a_start, hunk.a_count)
+	return vim.list_extend(lines, prefixed('+', lines_of(buffer), hunk.b_start, hunk.b_count))
 end
 
 return M

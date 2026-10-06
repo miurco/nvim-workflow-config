@@ -2,55 +2,72 @@ local hunks = require('diff.hunks')
 
 local baseline = 'one\ntwo\nthree\nfour\n'
 
+local function preview(buffer, lnum)
+	local list = hunks.list(baseline, buffer)
+	local index = hunks.at(list, lnum)
+	return index and hunks.lines(list[index], baseline, buffer)
+end
+
 local cases = {
 	{
+		name = 'list carries the first buffer line of each hunk',
+		run = function() return hunks.list(baseline, 'one\nTWO\nfour\nnew\n') end,
+		expected = {
+			{ a_start = 2, a_count = 2, b_start = 2, b_count = 1, lnum = 2 },
+			{ a_start = 4, a_count = 0, b_start = 4, b_count = 1, lnum = 4 },
+		},
+	},
+	{
+		name = 'a deletion above line 1 sits on line 1',
+		run = function() return hunks.list(baseline, 'two\nthree\nfour\n')[1].lnum end,
+		expected = 1,
+	},
+	{
+		name = 'at finds the hunk covering the line',
+		run = function() return hunks.at(hunks.list(baseline, 'one\nTWO\nTHREE\nfour\nnew\n'), 3) end,
+		expected = 1,
+	},
+	{
+		name = 'at falls forward to the next hunk',
+		run = function() return hunks.at(hunks.list(baseline, 'ONE\ntwo\nthree\nFOUR\n'), 2) end,
+		expected = 2,
+	},
+	{
+		name = 'at wraps to the first hunk past the last one',
+		run = function() return hunks.at(hunks.list(baseline, 'ONE\ntwo\nthree\nfour\n'), 3) end,
+		expected = 1,
+	},
+	{
+		name = 'at is nil without hunks',
+		run = function() return hunks.at({}, 1) end,
+		expected = nil,
+	},
+	{
 		name = 'added line shows only the new text',
-		buffer = 'one\ntwo\nnew\nthree\nfour\n',
-		lnum = 3,
+		run = function() return preview('one\ntwo\nnew\nthree\nfour\n', 3) end,
 		expected = { '+new' },
 	},
 	{
 		name = 'deleted lines show on the line they vanished below',
-		buffer = 'one\nfour\n',
-		lnum = 1,
+		run = function() return preview('one\nfour\n', 1) end,
 		expected = { '-two', '-three' },
 	},
 	{
-		name = 'lines deleted above line 1 show on line 1',
-		buffer = 'two\nthree\nfour\n',
-		lnum = 1,
-		expected = { '-one' },
-	},
-	{
-		name = 'edited line shows old then new',
-		buffer = 'one\nTWO\nthree\nfour\n',
-		lnum = 2,
-		expected = { '-two', '+TWO' },
-	},
-	{
-		name = 'any line of a multi-line hunk shows the whole hunk',
-		buffer = 'one\nTWO\nTHREE\nextra\nfour\n',
-		lnum = 4,
+		name = 'edited hunk shows old then new',
+		run = function() return preview('one\nTWO\nTHREE\nextra\nfour\n', 4) end,
 		expected = { '-two', '-three', '+TWO', '+THREE', '+extra' },
 	},
 	{
-		name = 'unchanged line has no preview',
-		buffer = 'one\nTWO\nthree\nfour\n',
-		lnum = 3,
-		expected = nil,
-	},
-	{
 		name = 'empty lines inside a hunk are kept',
-		buffer = 'one\n\nthree\nfour\n',
-		lnum = 2,
+		run = function() return preview('one\n\nthree\nfour\n', 2) end,
 		expected = { '-two', '+' },
 	},
 }
 
 local failures = 0
 for _, case in ipairs(cases) do
-	local actual = hunks.preview(baseline, case.buffer, case.lnum)
-	if vim.deep_equal(actual, case.expected) then
+	local ok, actual = pcall(case.run)
+	if ok and vim.deep_equal(actual, case.expected) then
 		print('ok   ' .. case.name)
 	else
 		failures = failures + 1

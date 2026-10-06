@@ -1,7 +1,7 @@
 local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
-local preview = require('diff.preview')
+local window = require('diff.window')
 local signs = require('diff.signs')
 
 local base = 'HEAD'
@@ -110,16 +110,51 @@ local function jump(direction)
 	return '<Ignore>'
 end
 
-local function preview_hunk()
-	local bufnr = vim.api.nvim_get_current_buf()
-	local buffer = state[bufnr]
-	local lines = buffer and buffer.baseline
-		and hunks.preview(buffer.baseline, buffer_text(bufnr), vim.fn.line('.'))
+local HUNK_KEYS = '] [ next/prev   <CR> stay   q back'
 
-	if not lines then
-		return vim.notify('no change here against ' .. base)
+local function hunk_window()
+	local bufnr, source_window = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
+	local buffer = state[bufnr]
+	local text = buffer and buffer.baseline and buffer_text(bufnr)
+	local list = text and hunks.list(buffer.baseline, text) or {}
+	local index = hunks.at(list, vim.fn.line('.'))
+	if not index then return vim.notify('no changes against ' .. base) end
+
+	local origin = vim.api.nvim_win_get_cursor(source_window)
+	local panel
+
+	local function title()
+		return ('hunk %d of %d · %s'):format(index, #list, base)
 	end
-	preview.show(lines)
+
+	local function place_cursor()
+		vim.api.nvim_win_set_cursor(source_window, { list[index].lnum, 0 })
+		vim.api.nvim_win_call(source_window, function() vim.cmd('normal! zz') end)
+	end
+
+	local function step(delta)
+		index = (index - 1 + delta) % #list + 1
+		place_cursor()
+		panel.show(list[index].lnum, hunks.lines(list[index], buffer.baseline, text), title())
+	end
+
+	local function leave(cursor)
+		panel.close()
+		vim.api.nvim_win_set_cursor(source_window, cursor)
+	end
+
+	place_cursor()
+	panel = window.open(source_window, list[index].lnum, hunks.lines(list[index], buffer.baseline, text), {
+		title = title(),
+		footer = HUNK_KEYS,
+		keys = {
+			[']'] = function() step(1) end,
+			['['] = function() step(-1) end,
+			['<CR>'] = function() leave(vim.api.nvim_win_get_cursor(source_window)) end,
+			['q'] = function() leave(origin) end,
+			['<Esc>'] = function() leave(origin) end,
+		},
+	})
 end
 
 local group = vim.api.nvim_create_augroup('diff', {})
@@ -166,6 +201,6 @@ end, {
 
 vim.keymap.set('n', ']c', function() return jump(1) end, { expr = true, desc = 'Next change' })
 vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 'Previous change' })
-vim.keymap.set('n', '<leader>hp', preview_hunk, { desc = 'Preview change' })
+vim.keymap.set('n', '<leader>hp', hunk_window, { desc = 'Hunk window' })
 
 return { base = function() return base end }

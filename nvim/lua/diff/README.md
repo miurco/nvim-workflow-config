@@ -30,11 +30,19 @@ Add and change share the glyph and differ only in colour, so the column stays re
 |-----|--------|
 | `]c` | next change |
 | `[c` | previous change |
-| `<leader>hp` | preview the change under the cursor |
+| `<leader>hp` | open the hunk window |
 
 `<Tab>` after `:DiffBase ` completes `index`, `HEAD`, then your branches, remotes and tags, newest first. `]c` and `[c` stop once per hunk, wrap around the file, and fall through to Vim's own meaning inside a real `:diffsplit`.
 
-`<leader>hp` opens a float with the hunk's base lines as `-` and its buffer lines as `+`, measured against the current base. It closes when the cursor moves, or on `q` or `<Esc>`.
+`<leader>hp` opens a focused float on the hunk under the cursor, or the next one after it, with its base lines as `-` and its buffer lines as `+`. Inside it:
+
+| Key | Action |
+|-----|--------|
+| `]` / `[` | next / previous hunk, the cursor in the file follows |
+| `<CR>` | close, stay on the hunk |
+| `q` / `<Esc>` | close, go back to where you opened it |
+
+The window snapshots the buffer when it opens; the keys read from that snapshot.
 
 ## The base
 
@@ -70,7 +78,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `hunks.lua` | baseline vs buffer to one sign per line, pure |
 | `signs.lua` | extmarks and highlight groups |
 | `jump.lua` | where `]c` and `[c` land, pure |
-| `preview.lua` | the float for one hunk |
+| `window.lua` | a focused float with a title, a footer and its own keys; knows nothing about hunks |
 | `spec/hunks_spec.lua` | `nvim --clean --cmd 'set rtp^=.' -l lua/diff/spec/hunks_spec.lua`, run from `nvim/` |
 
 `hunks.lua` and `jump.lua` hold the logic worth testing and touch nothing outside themselves, which is why they are separate files. Both are callable from a headless Neovim without a buffer or a repository.
