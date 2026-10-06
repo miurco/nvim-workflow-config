@@ -17,7 +17,41 @@ local function revert(buffer, lnum)
 	return { hunks.revert(list[hunks.at(list, lnum)], baseline) }
 end
 
+local function base_range(buffer, first, last)
+	return { hunks.base_range(hunks.list(baseline, buffer), first, last) }
+end
+
 local cases = {
+	{
+		name = 'base_range is identity without hunks',
+		run = function() return base_range(baseline, 2, 3) end,
+		expected = { 2, 3 },
+	},
+	{
+		name = 'base_range shifts lines below an addition up',
+		run = function() return base_range('one\nnew\nnewer\ntwo\nthree\nfour\n', 4, 5) end,
+		expected = { 2, 3 },
+	},
+	{
+		name = 'base_range shifts lines below a deletion down',
+		run = function() return base_range('one\nfour\n', 2, 2) end,
+		expected = { 4, 4 },
+	},
+	{
+		name = 'base_range widens to the whole base side of a hunk it touches',
+		run = function() return base_range('one\nTWO\nTHREE\nextra\nfour\n', 3, 5) end,
+		expected = { 2, 4 },
+	},
+	{
+		name = 'base_range of only added lines is nil',
+		run = function() return base_range('one\nnew\nnewer\ntwo\nthree\nfour\n', 2, 3) end,
+		expected = {},
+	},
+	{
+		name = 'base_range spanning an addition keeps the surrounding lines',
+		run = function() return base_range('one\nnew\ntwo\nthree\nfour\n', 1, 3) end,
+		expected = { 1, 2 },
+	},
 	{
 		name = 'base_lines are the old text without prefix',
 		run = function()

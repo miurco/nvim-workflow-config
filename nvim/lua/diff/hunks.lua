@@ -70,6 +70,29 @@ function M.at(list, lnum)
 	return 1
 end
 
+local function ends_before(hunk, lnum)
+	if hunk.b_count == 0 then return hunk.b_start < lnum end
+	return hunk.b_start + hunk.b_count - 1 < lnum
+end
+
+local function to_base(list, lnum, edge)
+	local shift = 0
+	for _, hunk in ipairs(list) do
+		if covers(hunk, lnum) then
+			if edge == 'first' then return hunk.a_count == 0 and hunk.a_start + 1 or hunk.a_start end
+			return hunk.a_start + hunk.a_count - 1
+		end
+		if ends_before(hunk, lnum) then shift = shift + hunk.a_count - hunk.b_count end
+	end
+	return lnum + shift
+end
+
+function M.base_range(list, first, last)
+	local base_first, base_last = to_base(list, first, 'first'), to_base(list, last, 'last')
+	if base_first > base_last then return nil end
+	return base_first, base_last
+end
+
 local function lines_of(text)
 	local lines = vim.split(text, '\n', { plain = true })
 	if lines[#lines] == '' then table.remove(lines) end

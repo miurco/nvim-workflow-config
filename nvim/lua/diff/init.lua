@@ -152,14 +152,16 @@ local function pick_commit(title, commits, on_done)
 	end)
 end
 
+local function line_history(first, last, on_done)
+	git.line_history(vim.api.nvim_buf_get_name(0), base, first, last, function(commits)
+		if #commits == 0 then return vim.notify('no history for these lines') end
+		pick_commit('history of lines ' .. first .. '-' .. last .. ' · ' .. base, commits, on_done)
+	end)
+end
+
 local function ask_history(hunk, on_done)
 	if hunk.a_count == 0 then return vim.notify('no history, the hunk only adds') end
-	local path, last = vim.api.nvim_buf_get_name(0), hunk.a_start + hunk.a_count - 1
-
-	git.line_history(path, base, hunk.a_start, last, function(commits)
-		if #commits == 0 then return vim.notify('no history for these lines') end
-		pick_commit('history of lines ' .. hunk.a_start .. '-' .. last .. ' · ' .. base, commits, on_done)
-	end)
+	line_history(hunk.a_start, hunk.a_start + hunk.a_count - 1, on_done)
 end
 
 local function open_hunk_window()
@@ -181,6 +183,20 @@ local function file_history()
 		if #commits == 0 then return vim.notify('no history for this file') end
 		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, open_hunk_window)
 	end)
+end
+
+local function selection_history()
+	local bufnr = vim.api.nvim_get_current_buf()
+	local buffer = state[bufnr]
+	local first, last = vim.fn.line('v'), vim.fn.line('.')
+	if first > last then first, last = last, first end
+	vim.cmd('normal! \27')
+	if not (buffer and buffer.baseline) then return vim.notify('no history outside a repository') end
+
+	local list = hunks.list(buffer.baseline, buffer_text(bufnr))
+	local base_first, base_last = hunks.base_range(list, first, last)
+	if not base_first then return vim.notify('no history, these lines are new') end
+	line_history(base_first, base_last, open_hunk_window)
 end
 
 local group = vim.api.nvim_create_augroup('diff', {})
@@ -219,6 +235,7 @@ vim.keymap.set('n', ']c', function() return jump(1) end, { expr = true, desc = '
 vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 'Previous change' })
 vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
 vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
+vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
 vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
 
 return { base = function() return base end, complete = complete_base }

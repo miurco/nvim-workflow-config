@@ -33,6 +33,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `[c` | previous change |
 | `<leader>hp` | open the hunk window |
 | `<leader>hh` | file history, same as `:DiffHistory` |
+| `<leader>hh` (visual) | commits that touched the selected lines, mapped through the hunks to their base line numbers |
 
 `<Tab>` after `:DiffBase ` completes `index`, `HEAD`, then your branches, remotes and tags, newest first. `]c` and `[c` stop once per hunk, wrap around the file, and fall through to Vim's own meaning inside a real `:diffsplit`.
 
