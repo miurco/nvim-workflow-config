@@ -35,7 +35,7 @@ local function render(bufnr)
 	signs.place(bufnr, hunks.signs(buffer.hunks))
 end
 
-local function load(bufnr)
+local function load(bufnr, on_done)
 	if not is_file_buffer(bufnr) then return end
 	state[bufnr] = state[bufnr] or {}
 
@@ -45,11 +45,12 @@ local function load(bufnr)
 
 		if not baseline then
 			buffer.outside_repository, buffer.hunks = true, {}
-			return signs.clear(bufnr)
+			signs.clear(bufnr)
+		else
+			buffer.baseline = strip_carriage_returns(baseline, bufnr)
+			render(bufnr)
 		end
-
-		buffer.baseline = strip_carriage_returns(baseline, bufnr)
-		render(bufnr)
+		if on_done then on_done() end
 	end)
 end
 
@@ -76,18 +77,46 @@ local function forget(bufnr)
 	state[bufnr] = nil
 end
 
-local function reload()
+local function reload(on_current_done)
 	for _, buffer in pairs(state) do
 		buffer.baseline, buffer.outside_repository = nil, nil
 	end
+	local current = vim.api.nvim_get_current_buf()
 	for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-		if vim.api.nvim_buf_is_loaded(bufnr) then load(bufnr) end
+		if vim.api.nvim_buf_is_loaded(bufnr) then
+			load(bufnr, bufnr == current and on_current_done or nil)
+		end
 	end
 end
 
 local function current_file_directory()
 	local path = vim.api.nvim_buf_get_name(0)
 	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
+end
+
+local function set_base(revision, on_done)
+	git.resolves(revision, current_file_directory(), function(ok)
+		if not ok then
+			return vim.notify('DiffBase: unknown revision ' .. revision, vim.log.levels.ERROR)
+		end
+		base = revision
+		reload(on_done)
+	end)
+end
+
+local function complete_base(arglead)
+	local revisions = git.revisions(current_file_directory())
+	return vim.tbl_filter(function(rev) return rev:sub(1, #arglead) == arglead end, revisions)
+end
+
+local function ask_base(on_done)
+	local revision = vim.fn.input({
+		prompt = 'diff base: ',
+		default = base,
+		completion = "customlist,v:lua.require'diff'.complete",
+	})
+	if revision == '' then return end
+	set_base(revision, on_done)
 end
 
 local function jump(direction)
@@ -113,7 +142,12 @@ end
 local function open_hunk_window()
 	local bufnr = vim.api.nvim_get_current_buf()
 	local buffer = state[bufnr]
-	local opened = buffer and buffer.baseline and hunk_window.open(buffer.baseline, buffer_text(bufnr), base)
+	local opened = buffer and buffer.baseline and hunk_window.open({
+		baseline = buffer.baseline,
+		text = buffer_text(bufnr),
+		base = base,
+		change_base = function() ask_base(open_hunk_window) end,
+	})
 	if not opened then vim.notify('no changes against ' .. base) end
 end
 
@@ -142,20 +176,10 @@ vim.api.nvim_create_user_command('DiffBase', function(opts)
 	if opts.args == '' then
 		return vim.notify('diff base: ' .. base)
 	end
-
-	git.resolves(opts.args, current_file_directory(), function(ok)
-		if not ok then
-			return vim.notify('DiffBase: unknown revision ' .. opts.args, vim.log.levels.ERROR)
-		end
-		base = opts.args
-		reload()
-	end)
+	set_base(opts.args)
 end, {
 	nargs = '?',
-	complete = function(arglead)
-		local revisions = git.revisions(current_file_directory())
-		return vim.tbl_filter(function(rev) return rev:sub(1, #arglead) == arglead end, revisions)
-	end,
+	complete = complete_base,
 	desc = 'Revision the change signs compare against',
 })
 
@@ -163,4 +187,4 @@ vim.keymap.set('n', ']c', function() return jump(1) end, { expr = true, desc = '
 vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 'Previous change' })
 vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
 
-return { base = function() return base end }
+return { base = function() return base end, complete = complete_base }
