@@ -50,7 +50,7 @@ local function geometry(source_window, lnum, lines, title, footer)
 		bufpos = { lnum - 1, 0 },
 		row = 1,
 		col = 0,
-		width = math.min(math.max(widest(padded(lines)), #title, #footer), vim.o.columns - 4),
+		width = math.min(widest(vim.list_extend(padded(lines), { title, footer })), vim.o.columns - 4),
 		height = math.min(#lines, math.floor(vim.o.lines / 2)),
 		title = title,
 		title_pos = 'left',

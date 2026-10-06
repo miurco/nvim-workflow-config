@@ -73,15 +73,16 @@ A file the base revision never knew, including an untracked one, has an empty ba
 
 | File | Purpose |
 |------|---------|
-| `init.lua` | state, autocommands, `:DiffBase`, `]c` / `[c` |
+| `init.lua` | state, autocommands, `:DiffBase`, the keys |
 | `git.lua` | the baseline via `git show <base>:<file>`, async |
-| `hunks.lua` | baseline vs buffer to one sign per line, pure |
+| `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
 | `signs.lua` | extmarks and highlight groups |
 | `jump.lua` | where `]c` and `[c` land, pure |
+| `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
 | `window.lua` | a focused float with a title, a footer and its own keys; knows nothing about hunks |
 | `spec/hunks_spec.lua` | `nvim --clean --cmd 'set rtp^=.' -l lua/diff/spec/hunks_spec.lua`, run from `nvim/` |
 
-`hunks.lua` and `jump.lua` hold the logic worth testing and touch nothing outside themselves, which is why they are separate files. Both are callable from a headless Neovim without a buffer or a repository.
+`hunks.lua` and `jump.lua` hold the logic worth testing and touch nothing outside themselves, which is why they are separate files. Both are callable from a headless Neovim without a buffer or a repository. `init.lua` keeps one hunk list per buffer; signs and jumps are derived from it, and the hunk window diffs afresh when it opens so it never shows a stale list.
 
 ## Deliberately absent
 

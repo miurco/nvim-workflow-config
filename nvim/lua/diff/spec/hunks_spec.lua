@@ -8,7 +8,41 @@ local function preview(buffer, lnum)
 	return index and hunks.lines(list[index], baseline, buffer)
 end
 
+local function signs(buffer)
+	return vim.tbl_map(function(sign) return sign.lnum .. ':' .. sign.kind end, hunks.signs(hunks.list(baseline, buffer)))
+end
+
 local cases = {
+	{
+		name = 'new lines are add signs',
+		run = function() return signs('one\ntwo\nnew\nnewer\nthree\nfour\n') end,
+		expected = { '3:add', '4:add' },
+	},
+	{
+		name = 'a gap is one delete sign on the line above it',
+		run = function() return signs('one\nfour\n') end,
+		expected = { '1:delete' },
+	},
+	{
+		name = 'a gap above line 1 is a topdelete sign',
+		run = function() return signs('three\nfour\n') end,
+		expected = { '1:topdelete' },
+	},
+	{
+		name = 'paired lines are change signs, surplus new lines are add signs',
+		run = function() return signs('one\nTWO\nTHREE\nextra\nfour\n') end,
+		expected = { '2:change', '3:change', '4:add' },
+	},
+	{
+		name = 'a hunk that shrank ends in changedelete',
+		run = function() return signs('one\nTWO\nfour\n') end,
+		expected = { '2:changedelete' },
+	},
+	{
+		name = 'starts are the first line of each hunk',
+		run = function() return hunks.starts(hunks.list(baseline, 'ONE\ntwo\nthree\nFOUR\nfive\n')) end,
+		expected = { 1, 4 },
+	},
 	{
 		name = 'list carries the first buffer line of each hunk',
 		run = function() return hunks.list(baseline, 'one\nTWO\nfour\nnew\n') end,
