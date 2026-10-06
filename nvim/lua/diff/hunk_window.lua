@@ -1,12 +1,17 @@
 local hunks = require('diff.hunks')
 local window = require('diff.window')
 
-local KEYS = '] [ next/prev   <CR> stay   q back'
+local KEYS = '] [ next/prev   y yank old   u revert   <CR> stay   q back'
 
 local M = {}
 
+local function yank(lines)
+	vim.fn.setreg('"', lines, 'l')
+	if vim.o.clipboard:find('unnamedplus') then vim.fn.setreg('+', lines, 'l') end
+end
+
 function M.open(baseline, text, base)
-	local source_window = vim.api.nvim_get_current_win()
+	local source_window, bufnr = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
 	local list = hunks.list(baseline, text)
 	local index = hunks.at(list, vim.fn.line('.'))
 	if not index then return false end
@@ -38,6 +43,20 @@ function M.open(baseline, text, base)
 		vim.api.nvim_win_set_cursor(source_window, cursor)
 	end
 
+	local function yank_old()
+		local old = hunks.base_lines(list[index], baseline)
+		if #old == 0 then return vim.notify('nothing to yank, the hunk only adds') end
+		yank(old)
+		vim.notify(#old .. ' old line' .. (#old == 1 and '' or 's') .. ' yanked')
+	end
+
+	local function revert()
+		local start, finish, old = hunks.revert(list[index], baseline)
+		panel.close()
+		vim.api.nvim_buf_set_lines(bufnr, start, finish, false, old)
+		vim.api.nvim_win_set_cursor(source_window, { math.min(start + 1, vim.api.nvim_buf_line_count(bufnr)), 0 })
+	end
+
 	place_cursor()
 	panel = window.open(source_window, list[index].lnum, lines(), {
 		title = title(),
@@ -45,6 +64,8 @@ function M.open(baseline, text, base)
 		keys = {
 			[']'] = function() step(1) end,
 			['['] = function() step(-1) end,
+			['y'] = yank_old,
+			['u'] = revert,
 			['<CR>'] = function() leave(vim.api.nvim_win_get_cursor(source_window)) end,
 			['q'] = function() leave(origin) end,
 			['<Esc>'] = function() leave(origin) end,

@@ -12,7 +12,48 @@ local function signs(buffer)
 	return vim.tbl_map(function(sign) return sign.lnum .. ':' .. sign.kind end, hunks.signs(hunks.list(baseline, buffer)))
 end
 
+local function revert(buffer, lnum)
+	local list = hunks.list(baseline, buffer)
+	return { hunks.revert(list[hunks.at(list, lnum)], baseline) }
+end
+
 local cases = {
+	{
+		name = 'base_lines are the old text without prefix',
+		run = function()
+			local list = hunks.list(baseline, 'one\nTWO\nfour\n')
+			return hunks.base_lines(list[1], baseline)
+		end,
+		expected = { 'two', 'three' },
+	},
+	{
+		name = 'base_lines of an addition are empty',
+		run = function()
+			local list = hunks.list(baseline, 'one\ntwo\nnew\nthree\nfour\n')
+			return hunks.base_lines(list[1], baseline)
+		end,
+		expected = {},
+	},
+	{
+		name = 'revert of an edit replaces its buffer lines',
+		run = function() return revert('one\nTWO\nTHREE\nextra\nfour\n', 2) end,
+		expected = { 1, 4, { 'two', 'three' } },
+	},
+	{
+		name = 'revert of an addition removes the lines',
+		run = function() return revert('one\ntwo\nnew\nthree\nfour\n', 3) end,
+		expected = { 2, 3, {} },
+	},
+	{
+		name = 'revert of a deletion inserts below the gap line',
+		run = function() return revert('one\nfour\n', 1) end,
+		expected = { 1, 1, { 'two', 'three' } },
+	},
+	{
+		name = 'revert of a deletion above line 1 inserts at the top',
+		run = function() return revert('three\nfour\n', 1) end,
+		expected = { 0, 0, { 'one', 'two' } },
+	},
 	{
 		name = 'new lines are add signs',
 		run = function() return signs('one\ntwo\nnew\nnewer\nthree\nfour\n') end,

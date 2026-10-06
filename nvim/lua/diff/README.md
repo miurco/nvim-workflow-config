@@ -39,6 +39,8 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | Key | Action |
 |-----|--------|
 | `]` / `[` | next / previous hunk, the cursor in the file follows |
+| `y` | yank the base version of the hunk, linewise |
+| `u` | put the base version back in the buffer; the file's own `u` undoes it |
 | `<CR>` | close, stay on the hunk |
 | `q` / `<Esc>` | close, go back to where you opened it |
 

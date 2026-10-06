@@ -84,6 +84,15 @@ local function prefixed(prefix, lines, start, count)
 	return slice
 end
 
+function M.base_lines(hunk, baseline)
+	return prefixed('', lines_of(baseline), hunk.a_start, hunk.a_count)
+end
+
+function M.revert(hunk, baseline)
+	local start = hunk.b_count == 0 and hunk.b_start or hunk.b_start - 1
+	return start, start + hunk.b_count, M.base_lines(hunk, baseline)
+end
+
 function M.lines(hunk, baseline, buffer)
 	local lines = prefixed('-', lines_of(baseline), hunk.a_start, hunk.a_count)
 	return vim.list_extend(lines, prefixed('+', lines_of(buffer), hunk.b_start, hunk.b_count))
