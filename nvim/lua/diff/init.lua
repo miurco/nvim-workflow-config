@@ -146,15 +146,19 @@ local function jump(direction)
 	return '<Ignore>'
 end
 
+local function pick_commit(title, commits, on_done)
+	pick(title, 'history', commits, function(selected)
+		set_base(selected[1]:match('^%x+'), on_done)
+	end)
+end
+
 local function ask_history(hunk, on_done)
 	if hunk.a_count == 0 then return vim.notify('no history, the hunk only adds') end
 	local path, last = vim.api.nvim_buf_get_name(0), hunk.a_start + hunk.a_count - 1
 
-	git.log(path, base, hunk.a_start, last, function(commits)
+	git.line_history(path, base, hunk.a_start, last, function(commits)
 		if #commits == 0 then return vim.notify('no history for these lines') end
-		pick('history of lines ' .. hunk.a_start .. '-' .. last .. ' · ' .. base, 'history', commits, function(selected)
-			set_base(selected[1]:match('^%x+'), on_done)
-		end)
+		pick_commit('history of lines ' .. hunk.a_start .. '-' .. last .. ' · ' .. base, commits, on_done)
 	end)
 end
 
@@ -169,6 +173,14 @@ local function open_hunk_window()
 		history = function(hunk) ask_history(hunk, open_hunk_window) end,
 	})
 	if not opened then vim.notify('no changes against ' .. base) end
+end
+
+local function file_history()
+	local path = vim.api.nvim_buf_get_name(0)
+	git.file_history(path, function(commits)
+		if #commits == 0 then return vim.notify('no history for this file') end
+		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, open_hunk_window)
+	end)
 end
 
 local group = vim.api.nvim_create_augroup('diff', {})
@@ -206,5 +218,7 @@ end, {
 vim.keymap.set('n', ']c', function() return jump(1) end, { expr = true, desc = 'Next change' })
 vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 'Previous change' })
 vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
+vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
+vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
 
 return { base = function() return base end, complete = complete_base }

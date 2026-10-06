@@ -25,12 +25,14 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `:DiffBase` | print the current base |
 | `:DiffBase <rev>` | compare every buffer against `<rev>` |
 | `:DiffBase index` | compare against the index, showing unstaged work only |
+| `:DiffHistory` | fzf list of the commits that touched this file; picking one makes it the base and opens the hunk window |
 
 | Key | Action |
 |-----|--------|
 | `]c` | next change |
 | `[c` | previous change |
 | `<leader>hp` | open the hunk window |
+| `<leader>hh` | file history, same as `:DiffHistory` |
 
 `<Tab>` after `:DiffBase ` completes `index`, `HEAD`, then your branches, remotes and tags, newest first. `]c` and `[c` stop once per hunk, wrap around the file, and fall through to Vim's own meaning inside a real `:diffsplit`.
 
@@ -78,7 +80,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | File | Purpose |
 |------|---------|
 | `init.lua` | state, autocommands, `:DiffBase`, the keys |
-| `git.lua` | the baseline via `git show <base>:<file>`, async |
+| `git.lua` | the baseline via `git show <base>:<file>`, line and file history via `git log`, async |
 | `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
 | `signs.lua` | extmarks and highlight groups |
 | `jump.lua` | where `]c` and `[c` land, pure |

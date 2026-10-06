@@ -44,18 +44,34 @@ function M.baseline(path, base, on_done)
 	end)
 end
 
-function M.log(path, base, first, last, on_done)
+local LOG_FORMAT = '--format=%h%x09%ar%x09%an%x09%s'
+
+local function commits(root, args, on_done)
+	git(root, vim.list_extend({ 'log', '--no-patch', LOG_FORMAT }, args), function(out)
+		on_done(out.code == 0 and vim.split(vim.trim(out.stdout), '\n', { plain = true }) or {})
+	end)
+end
+
+local function in_repository(path, on_done)
 	repository_root(vim.fs.dirname(path), function(root)
 		local relpath = root and vim.fs.relpath(root, path)
-		if not relpath then return on_done({}) end
+		if not relpath then return on_done(nil) end
+		on_done(root, relpath)
+	end)
+end
 
+function M.line_history(path, base, first, last, on_done)
+	in_repository(path, function(root, relpath)
+		if not root then return on_done({}) end
 		local from = base == STAGED and 'HEAD' or base
-		git(root, {
-			'log', '--no-patch', '--format=%h%x09%ar%x09%an%x09%s',
-			'-L' .. first .. ',' .. last .. ':' .. relpath, from,
-		}, function(out)
-			on_done(out.code == 0 and vim.split(vim.trim(out.stdout), '\n', { plain = true }) or {})
-		end)
+		commits(root, { '-L' .. first .. ',' .. last .. ':' .. relpath, from }, on_done)
+	end)
+end
+
+function M.file_history(path, on_done)
+	in_repository(path, function(root, relpath)
+		if not root then return on_done({}) end
+		commits(root, { '--follow', '--', relpath }, on_done)
 	end)
 end
 
