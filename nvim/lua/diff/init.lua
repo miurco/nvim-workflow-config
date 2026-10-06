@@ -1,3 +1,4 @@
+local fzf = require('fzf')
 local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
@@ -110,13 +111,9 @@ local function complete_base(arglead)
 end
 
 local function ask_base(on_done)
-	local revision = vim.fn.input({
-		prompt = 'diff base: ',
-		default = base,
-		completion = "customlist,v:lua.require'diff'.complete",
-	})
-	if revision == '' then return end
-	set_base(revision, on_done)
+	fzf.run({ '--prompt=diff base> ', '--layout=reverse', '--header=now: ' .. base }, function(selected)
+		set_base(selected[1], on_done)
+	end, git.revisions(current_file_directory()))
 end
 
 local function jump(direction)
