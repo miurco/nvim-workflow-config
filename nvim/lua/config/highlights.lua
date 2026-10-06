@@ -18,8 +18,9 @@
 -- Inactive windows a shade darker than Normal (#14161b), so focus is visible
 vim.api.nvim_set_hl(0, 'NormalNC', { bg = '#0f1115' })
 
--- Diff hunk window a shade lighter than Normal, so it reads as a layer
-vim.api.nvim_set_hl(0, 'DiffWindow', { bg = '#1b1e26' })
+-- Diff hunk window a shade lighter than Normal and italic, so it reads as a
+-- layer; Ghostty's font-family-italic decides which face italic uses
+vim.api.nvim_set_hl(0, 'DiffWindow', { bg = '#1b1e26', italic = true })
 vim.api.nvim_set_hl(0, 'DiffWindowBorder', { fg = '#565f89', bg = '#1b1e26' })
 
 -- Split separators - make them more visible
