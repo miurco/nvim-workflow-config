@@ -95,6 +95,16 @@ local function current_file_directory()
 	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
 end
 
+local function pick(title, prompt, lines, on_pick)
+	fzf.run({ '--prompt=' .. prompt .. '> ', '--layout=reverse' }, on_pick, lines, {
+		title = title,
+		width = 0.6,
+		height = 0.4,
+		winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder,FloatTitle:DiffWindowBorder',
+		winblend = 10,
+	})
+end
+
 local function set_base(revision, on_done)
 	git.resolves(revision, current_file_directory(), function(ok)
 		if not ok then
@@ -111,9 +121,9 @@ local function complete_base(arglead)
 end
 
 local function ask_base(on_done)
-	fzf.run({ '--prompt=diff base> ', '--layout=reverse', '--header=now: ' .. base }, function(selected)
+	pick('diff base · now ' .. base, 'base', git.revisions(current_file_directory()), function(selected)
 		set_base(selected[1], on_done)
-	end, git.revisions(current_file_directory()))
+	end)
 end
 
 local function jump(direction)
@@ -142,9 +152,9 @@ local function ask_history(hunk, on_done)
 
 	git.log(path, base, hunk.a_start, last, function(commits)
 		if #commits == 0 then return vim.notify('no history for these lines') end
-		fzf.run({ '--prompt=history> ', '--layout=reverse' }, function(selected)
+		pick('history of lines ' .. hunk.a_start .. '-' .. last .. ' · ' .. base, 'history', commits, function(selected)
 			set_base(selected[1]:match('^%x+'), on_done)
-		end, commits)
+		end)
 	end)
 end
 
