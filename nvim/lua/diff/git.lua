@@ -75,10 +75,12 @@ function M.file_history(path, on_done)
 	end)
 end
 
-function M.resolves(base, in_directory, on_done)
-	if base == STAGED then return on_done(true) end
-	git(in_directory, { 'rev-parse', '--verify', '--quiet', base }, function(out)
-		on_done(out.code == 0)
+function M.canonical(base, in_directory, on_done)
+	if base == STAGED then return on_done(base) end
+	git(in_directory, { 'rev-parse', base .. '^{commit}', 'HEAD^{commit}' }, function(out)
+		if out.code ~= 0 then return on_done(nil) end
+		local shas = vim.split(vim.trim(out.stdout), '\n')
+		on_done(shas[1] == shas[2] and 'HEAD' or base)
 	end)
 end
 

@@ -111,11 +111,11 @@ local function commit_preview()
 end
 
 local function set_base(revision, on_done)
-	git.resolves(revision, current_file_directory(), function(ok)
-		if not ok then
+	git.canonical(revision, current_file_directory(), function(canonical)
+		if not canonical then
 			return vim.notify('DiffBase: unknown revision ' .. revision, vim.log.levels.ERROR)
 		end
-		base = revision
+		base = canonical
 		reload(on_done)
 		vim.cmd.redrawstatus()
 	end)
