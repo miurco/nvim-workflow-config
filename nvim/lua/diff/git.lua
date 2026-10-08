@@ -101,6 +101,28 @@ function M.commit(path, revision, on_done)
 	end)
 end
 
+function M.commit_patch(path, revision, into, on_done)
+	in_repository(path, function(root)
+		if not root then return on_done(nil) end
+		git(root, { 'format-patch', '-1', '-o', into, revision }, function(out)
+			on_done(out.code == 0 and vim.trim(out.stdout) or nil)
+		end)
+	end)
+end
+
+function M.working_patch(path, base, into, on_done)
+	in_repository(path, function(root, relpath)
+		if not root then return on_done(nil) end
+		local against = base == STAGED and { '--' } or { base, '--' }
+		git(root, vim.list_extend({ 'diff' }, vim.list_extend(against, { relpath })), function(out)
+			if out.code ~= 0 or out.stdout == '' then return on_done(nil) end
+			local file = into .. '/' .. vim.fs.basename(path) .. '.' .. base:gsub('[^%w%.%-]', '_') .. '.patch'
+			vim.fn.writefile(vim.split(out.stdout:gsub('\n$', ''), '\n', { plain = true }), file)
+			on_done(file)
+		end)
+	end)
+end
+
 function M.file_history(path, on_done)
 	in_repository(path, function(root, relpath)
 		if not root then return on_done({}) end
