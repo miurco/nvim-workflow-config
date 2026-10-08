@@ -117,6 +117,7 @@ local function set_base(revision, on_done)
 		end
 		base = revision
 		reload(on_done)
+		vim.cmd.redrawstatus()
 	end)
 end
 
@@ -244,4 +245,11 @@ vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
 vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
 vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
 
-return { base = function() return base end, complete = complete_base }
+return {
+	base = function() return base end,
+	in_repository = function(bufnr)
+		local buffer = state[bufnr]
+		return buffer ~= nil and not buffer.outside_repository
+	end,
+	complete = complete_base,
+}

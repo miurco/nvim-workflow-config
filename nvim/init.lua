@@ -6,7 +6,6 @@
 -- vim.pack.add({"https://github.com/lewis6991/gitsigns.nvim"})
 -- vim.pack.add({"https://github.com/kdheepak/lazygit.nvim"})
 -- vim.pack.add({"https://github.com/mgierada/lazydocker.nvim"})
--- vim.pack.add({"https://github.com/alfaix/nvim-zoxide"})
 
 -- vim.pack.add({"https://github.com/shortcuts/no-neck-pain.nvim"})
 
@@ -59,3 +58,8 @@ require('font')
 
 -- :Grep / <leader>/
 require('grep')
+
+-- Change signs in the gutter; :DiffBase picks the revision
+require('diff')
+
+require('statusline')

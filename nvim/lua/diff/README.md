@@ -63,6 +63,8 @@ Defaults to `HEAD`, so out of the box the gutter answers *what have I changed si
 | since three commits back | `HEAD~3` |
 | against a release | any tag or SHA |
 
+The status line shows it as `⇄ HEAD`, highlighted whenever it is anything else, and shows nothing for a file outside a repository (`lua/statusline.lua`).
+
 The base is global: one setting for all buffers. It is resolved in the repository of the file you are looking at, not in Neovim's working directory, so a branch name works even when those differ. An unresolvable name is reported and the current base is kept.
 
 A file the base revision never knew, including an untracked one, has an empty baseline and so reads as entirely added. A file outside any repository gets no signs and no errors.
