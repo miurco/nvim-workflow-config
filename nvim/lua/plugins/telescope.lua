@@ -50,7 +50,6 @@ end
 
 -- Load extensions
 telescope.load_extension("yank_history")
-telescope.load_extension("zoxide")
 
 -- Keymaps
 vim.keymap.set('n', '<leader>tt', '<cmd>Telescope<cr>', { desc = 'Telescope context' })
@@ -65,5 +64,3 @@ vim.keymap.set('n', '<leader>b', '<cmd>Telescope buffers<cr>', { desc = 'Telesco
 vim.keymap.set('n', 'lg', '<cmd>Telescope live_grep<cr>', { desc = 'Live grep' })
 vim.keymap.set('n', 'g.', grep_hidden, { desc = 'Live grep (hidden)' })
 vim.keymap.set('n', 'ga', live_grep_with_args, { desc = 'Live grep (custom args)' })
--- Zoxide
-vim.keymap.set('n', '<leader>z', '<cmd>Telescope zoxide zoxide<cr>', { desc = 'Zoxide list' })

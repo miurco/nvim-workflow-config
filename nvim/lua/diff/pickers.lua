@@ -20,29 +20,48 @@ function M.revision(title, revisions, on_pick)
 end
 
 local function commits(title, lines, preview, header, on_pick)
-	local args = { '--prompt=history> ', '--delimiter=\t', preview, '--preview-window=right,55%', '--expect=ctrl-o', header }
+	local args = vim.list_extend({ '--prompt=history> ', '--delimiter=\t', '--preview-window=right,55%', '--expect=ctrl-o', header }, preview)
 	run(title, args, lines, { width = 0.85, height = 0.6 }, function(selected)
 		on_pick(selected[1], selected[2]:match('^%x+'))
 	end)
 end
 
 function M.commit(title, lines, preview, on_pick)
-	commits(title, lines, preview, '--header=enter: compare   ctrl-o: open file at commit', on_pick)
+	commits(title, lines, preview, '--header=enter: compare   ctrl-o: open file at commit   ctrl-p: toggle preview', on_pick)
 end
 
 function M.log(title, lines, preview, on_pick)
-	commits(title, lines, preview, '--header=enter: files of the commit', on_pick)
+	commits(title, lines, preview, '--header=enter: files of the commit   ctrl-p: toggle preview', on_pick)
 end
 
-function M.stat_preview(directory)
-	return '--preview=git -C ' .. vim.fn.shellescape(directory) .. ' show --stat --color=always ' .. COMMIT_FORMAT .. ' {1}'
+local function quoted(text)
+	return "'" .. text:gsub("'", "'\\''") .. "'"
+end
+
+local function toggling(first, second)
+	local function switch_to(view)
+		return 'change-preview~' .. view.command .. '~+change-preview-label~ ' .. view.label .. ' ~'
+	end
+	local script = 'if [ "$FZF_PREVIEW_LABEL" = " ' .. second.label .. ' " ]; then printf %s ' .. quoted(switch_to(first))
+		.. '; else printf %s ' .. quoted(switch_to(second)) .. '; fi'
+	return { '--preview=' .. first.command, '--preview-label= ' .. first.label .. ' ', '--bind=ctrl-p:transform:' .. script }
+end
+
+local function show(directory, args)
+	return 'git -C ' .. vim.fn.shellescape(directory) .. ' show --color=always ' .. COMMIT_FORMAT .. ' {1} ' .. args
+end
+
+function M.stat_preview(directory, file)
+	local patch = file and ('-- ' .. vim.fn.shellescape(file)) or ''
+	return toggling({ label = 'stat', command = show(directory, '--stat') }, { label = 'patch', command = show(directory, patch) })
 end
 
 function M.lines_preview(directory, file, from, first, last)
 	local range = '-L' .. first .. ',' .. last .. ':' .. vim.fn.shellescape(file)
 	local section_of_commit = [[awk -v h={1} '/^\033\[33m/ { p = index($0, h) > 0 } p']]
-	return '--preview=git -C ' .. vim.fn.shellescape(directory) .. ' log ' .. range
+	local lines = 'git -C ' .. vim.fn.shellescape(directory) .. ' log ' .. range
 		.. ' --color=always ' .. COMMIT_FORMAT .. ' ' .. from .. ' | ' .. section_of_commit
+	return toggling({ label = 'lines', command = lines }, { label = 'file', command = show(directory, '-- ' .. vim.fn.shellescape(file)) })
 end
 
 return M

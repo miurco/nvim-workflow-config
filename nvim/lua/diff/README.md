@@ -70,7 +70,7 @@ Defaults to `HEAD`, so out of the box the gutter answers *what have I changed si
 
 The status line shows it as `⇄ HEAD`, highlighted whenever it is anything else, and shows nothing for a file outside a repository (`lua/statusline.lua`).
 
-In every history picker `<CR>` makes the commit the base, `ctrl-o` opens the file as it was at that commit instead: a read-only buffer named `file @ hash` whose base is the commit's parent, so its gutter and hunk window show exactly what that commit did to the file. `y` lifts old text out of it, `h` walks further back, `<Esc>` or `q` brings the original buffer back. Nothing is written to disk or to git.
+In every history picker the right pane previews the commit under the cursor; `ctrl-p` toggles it between the stat and the commit's patch to the file (for a line history, between the tracked lines and the whole file). `<CR>` makes the commit the base, `ctrl-o` opens the file as it was at that commit instead: a read-only buffer named `file @ hash` whose base is the commit's parent, so its gutter and hunk window show exactly what that commit did to the file. `y` lifts old text out of it, `h` walks further back, `<Esc>` or `q` brings the original buffer back. Nothing is written to disk or to git.
 
 ## The commit window
 

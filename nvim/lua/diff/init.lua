@@ -233,7 +233,7 @@ local function file_history()
 	local path = path_of(vim.api.nvim_get_current_buf())
 	git.file_history(path, function(commits)
 		if #commits == 0 then return vim.notify('no history for this file') end
-		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, pickers.stat_preview(current_directory()), open_hunk_window)
+		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, pickers.stat_preview(current_directory(), vim.fn.fnamemodify(path, ':t')), open_hunk_window)
 	end)
 end
 

@@ -34,7 +34,7 @@ h.wait(800)
 fzf.pick = nil
 h.press(' hh')
 h.wait(1000)
-h.check('<leader>hh lists the file history with a stat preview', { fzf.last().opts.title, #fzf.last().lines, fzf.has_arg('show %-%-stat') }, { 'history of f.txt', 2, true })
+h.check('<leader>hh lists the file history with a stat preview', { fzf.last().opts.title, #fzf.last().lines, fzf.has_arg('%-%-stat') }, { 'history of f.txt', 2, true })
 
 fzf.pick, fzf.key = fzf.last().lines[2], 'ctrl-o'
 h.press(' hh')
