@@ -1,4 +1,6 @@
 local h = require('diff.spec.harness')
+vim.o.clipboard = 'unnamedplus'
+vim.g.clipboard = { name = 'spec', copy = { ['+'] = function(lines) _G.clip = lines end, ['*'] = function() end }, paste = { ['+'] = function() return _G.clip or {} end, ['*'] = function() return {} end } }
 require('diff')
 
 h.open('f.txt')
@@ -10,6 +12,7 @@ h.press('p')
 h.wait(1000)
 local commit_patch = vim.fn.getreg('"')
 h.check('p in the commit window writes a format-patch and yanks its path', { vim.fn.fnamemodify(commit_patch, ':t'), vim.fn.filereadable(commit_patch) }, { '0001-second.patch', 1 })
+h.check('the path is on the clipboard too', _G.clip, { commit_patch })
 h.check('the patch carries the commit', vim.fn.readfile(commit_patch)[4]:match('^Subject: %[PATCH%] second') ~= nil, true)
 h.press('q')
 

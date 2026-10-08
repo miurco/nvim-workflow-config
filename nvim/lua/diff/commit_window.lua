@@ -1,3 +1,4 @@
+local register = require('diff.register')
 local window = require('diff.window')
 
 local KEYS = '<CR> open file   b base   y hash   p patch   q close'
@@ -19,7 +20,7 @@ function M.open(commit, actions)
 		keys = {
 			['<CR>'] = function() local file = chosen(); panel.close(); actions.open(file.path, commit.hash) end,
 			['b'] = function() panel.close(); actions.set_base(commit.hash) end,
-			['y'] = function() vim.fn.setreg('"', commit.hash); vim.notify(commit.hash .. ' yanked') end,
+			['y'] = function() register.yank(commit.hash); vim.notify(commit.hash .. ' yanked') end,
 			['p'] = function() actions.patch(commit.hash) end,
 			['q'] = function() panel.close() end,
 			['<Esc>'] = function() panel.close() end,

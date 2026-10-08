@@ -2,6 +2,7 @@ local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
 local pickers = require('diff.pickers')
+local register = require('diff.register')
 local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
 local signs = require('diff.signs')
@@ -172,7 +173,7 @@ end
 
 local function patch_written(file)
 	if not file then return vim.notify('nothing to put in a patch') end
-	vim.fn.setreg('"', file)
+	register.yank(file)
 	vim.notify('patch written and path yanked: ' .. vim.fn.fnamemodify(file, ':.'))
 end
 

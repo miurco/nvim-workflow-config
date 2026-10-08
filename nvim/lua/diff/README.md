@@ -110,6 +110,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `signs.lua` | extmarks and highlight groups |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
+| `register.lua` | one yank that also fills the system clipboard when `'clipboard'` says so |
 | `jump.lua` | where `]c` and `[c` land, pure |
 | `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
 | `commit_window.lua` | the commit window: the files of one commit and what its keys do |

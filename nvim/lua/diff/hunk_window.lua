@@ -1,14 +1,10 @@
 local hunks = require('diff.hunks')
+local register = require('diff.register')
 local window = require('diff.window')
 
 local KEYS = '] [ next/prev   y yank old   u revert   b base   h history   f files   p patch   <CR> stay   q back'
 
 local M = {}
-
-local function yank(lines)
-	vim.fn.setreg('"', lines, 'l')
-	if vim.o.clipboard:find('unnamedplus') then vim.fn.setreg('+', lines, 'l') end
-end
 
 function M.open(opts)
 	local baseline, text, base = opts.baseline, opts.text, opts.base
@@ -47,7 +43,7 @@ function M.open(opts)
 	local function yank_old()
 		local old = hunks.base_lines(list[index], baseline)
 		if #old == 0 then return vim.notify('nothing to yank, the hunk only adds') end
-		yank(old)
+		register.yank(old, 'l')
 		vim.notify(#old .. ' old line' .. (#old == 1 and '' or 's') .. ' yanked')
 	end
 
