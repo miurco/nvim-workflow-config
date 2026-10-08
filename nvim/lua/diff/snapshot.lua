@@ -7,6 +7,9 @@ function M.create(name, path, text)
 	vim.bo[bufnr].modifiable = false
 	vim.bo[bufnr].bufhidden = 'wipe'
 	vim.bo[bufnr].filetype = vim.filetype.match({ filename = path }) or ''
+	for _, key in ipairs({ '<Esc>', 'q' }) do
+		vim.keymap.set('n', key, function() vim.api.nvim_buf_delete(bufnr, {}) end, { buffer = bufnr, nowait = true })
+	end
 	return bufnr
 end
 
