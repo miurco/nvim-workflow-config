@@ -85,11 +85,12 @@ A file the base revision never knew, including an untracked one, has an empty ba
 
 | File | Purpose |
 |------|---------|
-| `init.lua` | state, autocommands, `:DiffBase`, the keys |
+| `init.lua` | state, the base per buffer, autocommands, commands and keys |
 | `git.lua` | the baseline via `git show <base>:<file>`, line and file history via `git log`, async |
 | `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
 | `signs.lua` | extmarks and highlight groups |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
+| `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
 | `jump.lua` | where `]c` and `[c` land, pure |
 | `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
 | `window.lua` | a focused float with a title, a footer and its own keys; knows nothing about hunks |

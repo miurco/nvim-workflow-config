@@ -1,7 +1,7 @@
-local fzf = require('fzf')
 local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
+local pickers = require('diff.pickers')
 local hunk_window = require('diff.hunk_window')
 local signs = require('diff.signs')
 local snapshot = require('diff.snapshot')
@@ -11,24 +11,23 @@ local state = {}
 
 local DEBOUNCE_MS = 150
 
-local function snapshot_of(bufnr)
-	return vim.b[bufnr].diff_snapshot
-end
-
 local function is_file_buffer(bufnr)
 	if not vim.api.nvim_buf_is_valid(bufnr) then return false end
-	if snapshot_of(bufnr) then return true end
+	if vim.b[bufnr].diff_path then return true end
 	return vim.bo[bufnr].buftype == '' and vim.api.nvim_buf_get_name(bufnr) ~= ''
 end
 
 local function path_of(bufnr)
-	local snapshot = snapshot_of(bufnr)
-	return snapshot and snapshot.path or vim.api.nvim_buf_get_name(bufnr)
+	return vim.b[bufnr].diff_path or vim.api.nvim_buf_get_name(bufnr)
 end
 
 local function base_of(bufnr)
-	local snapshot = snapshot_of(bufnr)
-	return snapshot and snapshot.base or base
+	return vim.b[bufnr or 0].diff_base or base
+end
+
+local function current_directory()
+	local path = path_of(vim.api.nvim_get_current_buf())
+	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
 end
 
 local function buffer_text(bufnr)
@@ -105,47 +104,14 @@ local function reload(on_current_done)
 	end
 end
 
-local function current_file_directory()
-	local path = path_of(vim.api.nvim_get_current_buf())
-	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
-end
-
-local function pick(title, args, lines, on_pick, size)
-	fzf.run(vim.list_extend({ '--layout=reverse' }, args), on_pick, lines, {
-		title = title,
-		width = size.width,
-		height = size.height,
-		winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder,FloatTitle:DiffWindowBorder',
-		winblend = 10,
-	})
-end
-
-local COMMIT_FORMAT = "--format='%C(yellow)%h%Creset %s%n%an, %ar%n'"
-
-local function commit_preview(show)
-	local directory = vim.fn.shellescape(current_file_directory())
-	return '--preview=git -C ' .. directory .. ' ' .. show .. ' --color=always ' .. COMMIT_FORMAT .. ' {1}'
-end
-
-local function stat_preview()
-	return commit_preview('show --stat')
-end
-
-local function lines_preview(path, first, last)
-	return commit_preview('log -n1 -L' .. first .. ',' .. last .. ':' .. vim.fn.shellescape(vim.fn.fnamemodify(path, ':t')))
-end
-
 local function set_base(revision, on_done)
-	git.canonical(revision, current_file_directory(), function(canonical)
+	git.canonical(revision, current_directory(), function(canonical)
 		if not canonical then
 			return vim.notify('DiffBase: unknown revision ' .. revision, vim.log.levels.ERROR)
 		end
 		local bufnr = vim.api.nvim_get_current_buf()
-		local snapshot = snapshot_of(bufnr)
-		if snapshot then
-			snapshot.base = canonical
-			vim.b[bufnr].diff_snapshot = snapshot
-			state[bufnr].baseline = nil
+		if vim.b[bufnr].diff_base then
+			vim.b[bufnr].diff_base = canonical
 			load(bufnr, on_done)
 		else
 			base = canonical
@@ -156,14 +122,15 @@ local function set_base(revision, on_done)
 end
 
 local function complete_base(arglead)
-	local revisions = git.revisions(current_file_directory())
+	local revisions = git.revisions(current_directory())
 	return vim.tbl_filter(function(rev) return rev:sub(1, #arglead) == arglead end, revisions)
 end
 
 local function ask_base(on_done)
-	pick('diff base · now ' .. base_of(vim.api.nvim_get_current_buf()), { '--prompt=base> ' }, git.revisions(current_file_directory()), function(selected)
-		set_base(selected[1], on_done)
-	end, { width = 0.5, height = 0.4 })
+	local title = 'diff base · now ' .. base_of(vim.api.nvim_get_current_buf())
+	pickers.revision(title, git.revisions(current_directory()), function(revision)
+		set_base(revision, on_done)
+	end)
 end
 
 local function jump(direction)
@@ -193,31 +160,28 @@ local function open_snapshot(path, revision)
 
 	git.baseline(path, revision, function(text)
 		local bufnr = snapshot.create(name, path, text or '')
-		vim.b[bufnr].diff_snapshot = { path = path, base = revision .. '^' }
+		vim.b[bufnr].diff_path, vim.b[bufnr].diff_base = path, revision .. '^'
 		vim.cmd.buffer(bufnr)
 		load(bufnr)
 	end)
 end
 
-local function pick_commit(title, commits, on_done, preview)
-	local args = {
-		'--prompt=history> ', '--delimiter=\t', preview, '--preview-window=right,55%',
-		'--expect=ctrl-o', '--header=enter: compare   ctrl-o: open file at commit',
-	}
+local function pick_commit(title, commits, preview, on_done)
 	local path = path_of(vim.api.nvim_get_current_buf())
-	pick(title, args, commits, function(selected)
-		local key, revision = selected[1], selected[2]:match('^%x+')
+	pickers.commit(title, commits, preview, function(key, revision)
 		if key == 'ctrl-o' then return open_snapshot(path, revision) end
 		set_base(revision, on_done)
-	end, { width = 0.85, height = 0.6 })
+	end)
 end
 
 local function line_history(first, last, on_done)
 	local bufnr = vim.api.nvim_get_current_buf()
-	git.line_history(path_of(bufnr), base_of(bufnr), first, last, function(commits)
+	local path, from = path_of(bufnr), base_of(bufnr)
+	git.line_history(path, from, first, last, function(commits)
 		if #commits == 0 then return vim.notify('no history for these lines') end
-		local title = 'history of lines ' .. first .. '-' .. last .. ' · ' .. base_of(bufnr)
-		pick_commit(title, commits, on_done, lines_preview(path_of(bufnr), first, last))
+		local title = 'history of lines ' .. first .. '-' .. last .. ' · ' .. from
+		local preview = pickers.lines_preview(current_directory(), vim.fn.fnamemodify(path, ':t'), git.commit_of(from), first, last)
+		pick_commit(title, commits, preview, on_done)
 	end)
 end
 
@@ -243,7 +207,7 @@ local function file_history()
 	local path = path_of(vim.api.nvim_get_current_buf())
 	git.file_history(path, function(commits)
 		if #commits == 0 then return vim.notify('no history for this file') end
-		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, open_hunk_window, stat_preview())
+		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, pickers.stat_preview(current_directory()), open_hunk_window)
 	end)
 end
 

@@ -60,11 +60,14 @@ local function in_repository(path, on_done)
 	end)
 end
 
+function M.commit_of(base)
+	return base == STAGED and 'HEAD' or base
+end
+
 function M.line_history(path, base, first, last, on_done)
 	in_repository(path, function(root, relpath)
 		if not root then return on_done({}) end
-		local from = base == STAGED and 'HEAD' or base
-		commits(root, { '-L' .. first .. ',' .. last .. ':' .. relpath, from }, on_done)
+		commits(root, { '-L' .. first .. ',' .. last .. ':' .. relpath, M.commit_of(base) }, on_done)
 	end)
 end
 
