@@ -52,6 +52,7 @@ function M.open(opts)
 	end
 
 	local function revert()
+		if not vim.bo[bufnr].modifiable then return vim.notify('read-only buffer') end
 		local start, finish, old = hunks.revert(list[index], baseline)
 		panel.close()
 		vim.api.nvim_buf_set_lines(bufnr, start, finish, false, old)

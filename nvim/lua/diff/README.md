@@ -26,6 +26,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `:DiffBase <rev>` | compare every buffer against `<rev>` |
 | `:DiffBase index` | compare against the index, showing unstaged work only |
 | `:DiffHistory` | fzf list of the commits that touched this file; picking one makes it the base and opens the hunk window |
+| `:DiffOpen <rev>` | open this file as it was at `<rev>`, read-only, compared against `<rev>^` |
 
 | Key | Action |
 |-----|--------|
@@ -65,7 +66,9 @@ Defaults to `HEAD`, so out of the box the gutter answers *what have I changed si
 
 The status line shows it as `⇄ HEAD`, highlighted whenever it is anything else, and shows nothing for a file outside a repository (`lua/statusline.lua`).
 
-The base is global: one setting for all buffers. It is resolved in the repository of the file you are looking at, not in Neovim's working directory, so a branch name works even when those differ. An unresolvable name is reported and the current base is kept.
+In every history picker `<CR>` makes the commit the base, `ctrl-o` opens the file as it was at that commit instead: a read-only buffer named `file @ hash` whose base is the commit's parent, so its gutter and hunk window show exactly what that commit did to the file. `y` lifts old text out of it, `h` walks further back, `:bd` closes it. Nothing is written to disk or to git.
+
+The base is global: one setting for all buffers, except that a snapshot buffer carries its own, shown in the status line. It is resolved in the repository of the file you are looking at, not in Neovim's working directory, so a branch name works even when those differ. An unresolvable name is reported and the current base is kept.
 
 A file the base revision never knew, including an untracked one, has an empty baseline and so reads as entirely added. A file outside any repository gets no signs and no errors.
 
@@ -86,6 +89,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `git.lua` | the baseline via `git show <base>:<file>`, line and file history via `git log`, async |
 | `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
 | `signs.lua` | extmarks and highlight groups |
+| `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `jump.lua` | where `]c` and `[c` land, pure |
 | `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
 | `window.lua` | a focused float with a title, a footer and its own keys; knows nothing about hunks |

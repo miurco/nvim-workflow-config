@@ -4,7 +4,7 @@ local M = {}
 
 local function base_segment(bufnr)
 	if not diff.in_repository(bufnr) then return '' end
-	local base = diff.base()
+	local base = diff.base(bufnr)
 	if base == 'HEAD' then return '⇄ ' .. base end
 	return '%#DiffSignChange#⇄ ' .. base .. '%*'
 end
