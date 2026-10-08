@@ -222,7 +222,7 @@ vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
 	callback = function(event) forget(event.buf) end,
 })
 
-vim.api.nvim_create_autocmd('FocusGained', { group = group, callback = function() reload() end })
+vim.api.nvim_create_autocmd({ 'FocusGained', 'ShellCmdPost', 'TermClose' }, { group = group, callback = function() reload() end })
 
 vim.api.nvim_create_autocmd('VimEnter', { group = group, callback = function() reload() end })
 

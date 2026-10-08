@@ -73,7 +73,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 |---------|--------|
 | typing | re-diff, 150 ms after the last keystroke |
 | `:w` | re-read the baseline, then re-diff |
-| window regains focus | re-read every baseline, for git used in another pane |
+| window regains focus, `:!` finishes, a terminal job exits | re-read every baseline, for git used elsewhere |
 | `:DiffBase` | re-read every baseline, then re-diff |
 
 ## Layout
