@@ -71,6 +71,36 @@ function M.line_history(path, base, first, last, on_done)
 	end)
 end
 
+function M.log(path, on_done)
+	in_repository(path, function(root)
+		if not root then return on_done({}) end
+		commits(root, { '-n', '300' }, on_done)
+	end)
+end
+
+local function parse_commit(root, stdout)
+	local lines = vim.split(vim.trim(stdout), '\n', { plain = true })
+	local hash, subject = lines[1]:match('^(%x+)\t(.*)$')
+	local files = {}
+	for index = 2, #lines do
+		local fields = vim.split(lines[index], '\t', { plain = true })
+		if #fields >= 2 then
+			local relpath = fields[#fields]
+			table.insert(files, { status = fields[1]:sub(1, 1), relpath = relpath, path = root .. '/' .. relpath })
+		end
+	end
+	return { hash = hash, subject = subject, files = files }
+end
+
+function M.commit(path, revision, on_done)
+	in_repository(path, function(root)
+		if not root then return on_done(nil) end
+		git(root, { 'show', '--name-status', '--format=%h%x09%s', M.commit_of(revision) }, function(out)
+			on_done(out.code == 0 and parse_commit(root, out.stdout) or nil)
+		end)
+	end)
+end
+
 function M.file_history(path, on_done)
 	in_repository(path, function(root, relpath)
 		if not root then return on_done({}) end

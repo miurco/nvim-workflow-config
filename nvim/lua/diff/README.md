@@ -27,6 +27,8 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `:DiffBase index` | compare against the index, showing unstaged work only |
 | `:DiffHistory` | fzf list of the commits that touched this file; picking one makes it the base and opens the hunk window |
 | `:DiffOpen <rev>` | open this file as it was at `<rev>`, read-only, compared against `<rev>^` |
+| `:DiffCommit <rev>` | the commit window: every file `<rev>` touched |
+| `:DiffLog` | fzf list of every commit in the repository; picking one opens its commit window |
 
 | Key | Action |
 |-----|--------|
@@ -35,6 +37,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `<leader>hp` | open the hunk window |
 | `<leader>hh` | file history, same as `:DiffHistory` |
 | `<leader>hh` (visual) | commits that touched the selected lines, mapped through the hunks to their base line numbers |
+| `<leader>hl` | project log, same as `:DiffLog` |
 
 `<Tab>` after `:DiffBase ` completes `index`, `HEAD`, then your branches, remotes and tags, newest first. `]c` and `[c` stop once per hunk, wrap around the file, and fall through to Vim's own meaning inside a real `:diffsplit`.
 
@@ -47,6 +50,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `u` | put the base version back in the buffer; the file's own `u` undoes it |
 | `b` | pick another base from an fzf list of revisions; the window reopens against it |
 | `h` | fzf list of the commits that touched the hunk's lines (`git log -L`); picking one makes it the base |
+| `f` | the commit window for the base commit |
 | `<CR>` | close, stay on the hunk |
 | `q` / `<Esc>` | close, go back to where you opened it |
 
@@ -68,6 +72,19 @@ The status line shows it as `⇄ HEAD`, highlighted whenever it is anything else
 
 In every history picker `<CR>` makes the commit the base, `ctrl-o` opens the file as it was at that commit instead: a read-only buffer named `file @ hash` whose base is the commit's parent, so its gutter and hunk window show exactly what that commit did to the file. `y` lifts old text out of it, `h` walks further back, `<Esc>` or `q` brings the original buffer back. Nothing is written to disk or to git.
 
+## The commit window
+
+Answers *what delta does this commit introduce*. One line per file the commit touched, with its status (`A` added, `M` modified, `D` deleted, `R` renamed). Reached with `f` from the hunk window (the base commit), `f` from a snapshot buffer (its commit), `:DiffCommit <rev>`, or by picking a commit in `:DiffLog`.
+
+| Key | Action |
+|-----|--------|
+| `<CR>` | open the file under the cursor as it was at the commit, against its parent; `<Esc>` there comes back here |
+| `b` | make the commit the base for your buffer |
+| `y` | yank the hash |
+| `q` / `<Esc>` | close |
+
+Walking a commit is `<CR>`, read, `<Esc>`, `j`, `<CR>`.
+
 The base is global: one setting for all buffers, except that a snapshot buffer carries its own, shown in the status line. It is resolved in the repository of the file you are looking at, not in Neovim's working directory, so a branch name works even when those differ. An unresolvable name is reported and the current base is kept.
 
 A file the base revision never knew, including an untracked one, has an empty baseline and so reads as entirely added. A file outside any repository gets no signs and no errors.
@@ -86,13 +103,14 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | File | Purpose |
 |------|---------|
 | `init.lua` | state, the base per buffer, autocommands, commands and keys |
-| `git.lua` | the baseline via `git show <base>:<file>`, line and file history via `git log`, async |
+| `git.lua` | the baseline via `git show <base>:<file>`, histories and commits via `git log` / `git show`, async |
 | `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
 | `signs.lua` | extmarks and highlight groups |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
 | `jump.lua` | where `]c` and `[c` land, pure |
 | `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
+| `commit_window.lua` | the commit window: the files of one commit and what its keys do |
 | `window.lua` | a focused float with a title, a footer and its own keys; knows nothing about hunks |
 | `spec/` | pure cases and headless drives; `lua/diff/spec/run.sh` from `nvim/`, see `spec/README.md` |
 

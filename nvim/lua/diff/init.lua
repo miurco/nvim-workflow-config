@@ -2,6 +2,7 @@ local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
 local pickers = require('diff.pickers')
+local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
 local signs = require('diff.signs')
 local snapshot = require('diff.snapshot')
@@ -153,16 +154,40 @@ local function jump(direction)
 	return '<Ignore>'
 end
 
-local function open_snapshot(path, revision)
+local show_commit
+
+local function open_snapshot(path, revision, on_close)
 	local name = vim.fn.fnamemodify(path, ':.') .. ' @ ' .. revision
 	local existing = vim.fn.bufnr(name)
 	if existing ~= -1 then return vim.cmd.buffer(existing) end
 
 	git.baseline(path, revision, function(text)
-		local bufnr = snapshot.create(name, path, text or '')
+		local bufnr = snapshot.create(name, path, text or '', on_close)
 		vim.b[bufnr].diff_path, vim.b[bufnr].diff_base = path, revision .. '^'
+		vim.keymap.set('n', 'f', function() show_commit(revision) end, { buffer = bufnr, nowait = true })
 		vim.cmd.buffer(bufnr)
 		load(bufnr)
+	end)
+end
+
+show_commit = function(revision)
+	if revision == 'index' then return vim.notify('the index is not a commit') end
+	git.commit(path_of(vim.api.nvim_get_current_buf()), revision, function(commit)
+		if not commit then return vim.notify('no commit ' .. revision) end
+		commit_window.open(commit, {
+			open = function(path, hash) open_snapshot(path, hash, function() show_commit(hash) end) end,
+			set_base = set_base,
+		})
+	end)
+end
+
+local function project_log()
+	local path = path_of(vim.api.nvim_get_current_buf())
+	git.log(path, function(commits)
+		if #commits == 0 then return vim.notify('no commits here') end
+		pickers.log('log', commits, pickers.stat_preview(current_directory()), function(_, revision)
+			show_commit(revision)
+		end)
 	end)
 end
 
@@ -199,6 +224,7 @@ local function open_hunk_window()
 		base = base_of(bufnr),
 		change_base = function() ask_base(open_hunk_window) end,
 		history = function(hunk) ask_history(hunk, open_hunk_window) end,
+		files = function() show_commit(base_of(bufnr)) end,
 	})
 	if not opened then vim.notify('no changes against ' .. base_of(bufnr)) end
 end
@@ -262,7 +288,12 @@ vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 
 vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
 vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
 vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
+vim.keymap.set('n', '<leader>hl', project_log, { desc = 'Project log' })
 vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
+vim.api.nvim_create_user_command('DiffLog', project_log, { desc = 'Every commit, newest first' })
+vim.api.nvim_create_user_command('DiffCommit', function(opts)
+	show_commit(opts.args)
+end, { nargs = 1, complete = complete_base, desc = 'Files a commit touched' })
 vim.api.nvim_create_user_command('DiffOpen', function(opts)
 	open_snapshot(path_of(vim.api.nvim_get_current_buf()), opts.args)
 end, { nargs = 1, complete = complete_base, desc = 'Open this file as it was at a revision' })

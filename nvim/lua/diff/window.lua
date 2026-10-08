@@ -1,6 +1,9 @@
 local namespace = vim.api.nvim_create_namespace('diff.window')
 
-local highlights = { ['-'] = 'DiffSignDelete', ['+'] = 'DiffSignAdd' }
+local highlights = {
+	['-'] = 'DiffSignDelete', ['+'] = 'DiffSignAdd',
+	D = 'DiffSignDelete', A = 'DiffSignAdd', M = 'DiffSignChange', R = 'DiffSignChange',
+}
 
 local PADDING = ' '
 local BLEND = 10

@@ -1,7 +1,7 @@
 local hunks = require('diff.hunks')
 local window = require('diff.window')
 
-local KEYS = '] [ next/prev   y yank old   u revert   b base   h history   <CR> stay   q back'
+local KEYS = '] [ next/prev   y yank old   u revert   b base   h history   f files   <CR> stay   q back'
 
 local M = {}
 
@@ -70,6 +70,7 @@ function M.open(opts)
 			['u'] = revert,
 			['b'] = function() panel.close(); opts.change_base() end,
 			['h'] = function() panel.close(); opts.history(list[index]) end,
+			['f'] = function() panel.close(); opts.files() end,
 			['<CR>'] = function() leave(vim.api.nvim_win_get_cursor(source_window)) end,
 			['q'] = function() leave(origin) end,
 			['<Esc>'] = function() leave(origin) end,

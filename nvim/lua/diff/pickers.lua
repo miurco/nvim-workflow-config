@@ -19,14 +19,19 @@ function M.revision(title, revisions, on_pick)
 	end)
 end
 
-function M.commit(title, commits, preview, on_pick)
-	local args = {
-		'--prompt=history> ', '--delimiter=\t', preview, '--preview-window=right,55%',
-		'--expect=ctrl-o', '--header=enter: compare   ctrl-o: open file at commit',
-	}
-	run(title, args, commits, { width = 0.85, height = 0.6 }, function(selected)
+local function commits(title, lines, preview, header, on_pick)
+	local args = { '--prompt=history> ', '--delimiter=\t', preview, '--preview-window=right,55%', '--expect=ctrl-o', header }
+	run(title, args, lines, { width = 0.85, height = 0.6 }, function(selected)
 		on_pick(selected[1], selected[2]:match('^%x+'))
 	end)
+end
+
+function M.commit(title, lines, preview, on_pick)
+	commits(title, lines, preview, '--header=enter: compare   ctrl-o: open file at commit', on_pick)
+end
+
+function M.log(title, lines, preview, on_pick)
+	commits(title, lines, preview, '--header=enter: files of the commit', on_pick)
 end
 
 function M.stat_preview(directory)

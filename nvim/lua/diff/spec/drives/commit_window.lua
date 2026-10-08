@@ -1,0 +1,57 @@
+local h = require('diff.spec.harness')
+local diff = require('diff')
+local fzf = require('fzf')
+
+h.open('f.txt')
+local real = vim.api.nvim_get_current_buf()
+local head, v1 = h.git('rev-parse --short HEAD'), h.git('rev-parse --short v1')
+
+h.set_lines({ 'one', 'TWO', 'three', 'FOUR' })
+h.press(' hp')
+h.press('f')
+h.wait(1000)
+h.check('f in the hunk window lists the files of the base commit', { h.float_title(), h.float_lines() }, { head .. ' · second', { 'M  f.txt' } })
+
+h.press('<CR>')
+h.wait(1500)
+h.check('<CR> opens the file at that commit', { vim.fn.bufname(), diff.base() }, { 'f.txt @ ' .. head, head .. '^' })
+h.press('<Esc>')
+h.wait(1000)
+h.check('<Esc> from the snapshot returns to the commit window', { vim.fn.bufwinid(real) ~= -1, h.float_title() }, { true, head .. ' · second' })
+h.press('q')
+h.check('q closes it', h.float(), nil)
+
+vim.cmd('DiffCommit v1')
+h.wait(1000)
+h.check(':DiffCommit shows another commit', { h.float_title(), h.float_lines() }, { v1 .. ' · init', { 'A  f.txt' } })
+h.press('y')
+h.check('y yanks the hash', vim.fn.getreg('"'), v1)
+h.press('b')
+h.wait(1000)
+h.check('b makes the commit the base', diff.base(), v1)
+
+vim.cmd('DiffBase index')
+h.wait(800)
+h.press(' hp')
+h.press('f')
+h.check('the index has no files to show', h.last_message(), 'the index is not a commit')
+vim.cmd('DiffBase HEAD')
+h.wait(800)
+
+fzf.pick = nil
+h.press(' hl')
+h.wait(1000)
+h.check('<leader>hl lists the whole log', { fzf.last().opts.title, #fzf.last().lines, fzf.has_arg('files of the commit') }, { 'log', 2, true })
+fzf.pick, fzf.key = fzf.last().lines[2], ''
+h.press(' hl')
+h.wait(1500)
+h.check('picking a commit in the log opens its window', h.float_title(), v1 .. ' · init')
+h.press('q')
+
+vim.cmd('DiffOpen HEAD')
+h.wait(1500)
+h.press('f')
+h.wait(1000)
+h.check('f in a snapshot shows its commit', h.float_title(), head .. ' · second')
+
+h.finish()
