@@ -94,7 +94,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `jump.lua` | where `]c` and `[c` land, pure |
 | `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
 | `window.lua` | a focused float with a title, a footer and its own keys; knows nothing about hunks |
-| `spec/hunks_spec.lua` | `nvim --clean --cmd 'set rtp^=.' -l lua/diff/spec/hunks_spec.lua`, run from `nvim/` |
+| `spec/` | pure cases and headless drives; `lua/diff/spec/run.sh` from `nvim/`, see `spec/README.md` |
 
 `hunks.lua` and `jump.lua` hold the logic worth testing and touch nothing outside themselves, which is why they are separate files. Both are callable from a headless Neovim without a buffer or a repository. `init.lua` keeps one hunk list per buffer; signs and jumps are derived from it, and the hunk window diffs afresh when it opens so it never shows a stale list.
 
