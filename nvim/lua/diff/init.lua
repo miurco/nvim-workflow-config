@@ -120,9 +120,19 @@ local function pick(title, args, lines, on_pick, size)
 	})
 end
 
-local function commit_preview()
+local COMMIT_FORMAT = "--format='%C(yellow)%h%Creset %s%n%an, %ar%n'"
+
+local function commit_preview(show)
 	local directory = vim.fn.shellescape(current_file_directory())
-	return '--preview=git -C ' .. directory .. " show --stat --color=always --format='%C(yellow)%h%Creset %s%n%an, %ar%n' {1}"
+	return '--preview=git -C ' .. directory .. ' ' .. show .. ' --color=always ' .. COMMIT_FORMAT .. ' {1}'
+end
+
+local function stat_preview()
+	return commit_preview('show --stat')
+end
+
+local function lines_preview(path, first, last)
+	return commit_preview('log -n1 -L' .. first .. ',' .. last .. ':' .. vim.fn.shellescape(vim.fn.fnamemodify(path, ':t')))
 end
 
 local function set_base(revision, on_done)
@@ -189,9 +199,9 @@ local function open_snapshot(path, revision)
 	end)
 end
 
-local function pick_commit(title, commits, on_done)
+local function pick_commit(title, commits, on_done, preview)
 	local args = {
-		'--prompt=history> ', '--delimiter=\t', commit_preview(), '--preview-window=right,55%',
+		'--prompt=history> ', '--delimiter=\t', preview, '--preview-window=right,55%',
 		'--expect=ctrl-o', '--header=enter: compare   ctrl-o: open file at commit',
 	}
 	local path = path_of(vim.api.nvim_get_current_buf())
@@ -206,7 +216,8 @@ local function line_history(first, last, on_done)
 	local bufnr = vim.api.nvim_get_current_buf()
 	git.line_history(path_of(bufnr), base_of(bufnr), first, last, function(commits)
 		if #commits == 0 then return vim.notify('no history for these lines') end
-		pick_commit('history of lines ' .. first .. '-' .. last .. ' · ' .. base_of(bufnr), commits, on_done)
+		local title = 'history of lines ' .. first .. '-' .. last .. ' · ' .. base_of(bufnr)
+		pick_commit(title, commits, on_done, lines_preview(path_of(bufnr), first, last))
 	end)
 end
 
@@ -232,7 +243,7 @@ local function file_history()
 	local path = path_of(vim.api.nvim_get_current_buf())
 	git.file_history(path, function(commits)
 		if #commits == 0 then return vim.notify('no history for this file') end
-		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, open_hunk_window)
+		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, open_hunk_window, stat_preview())
 	end)
 end
 
