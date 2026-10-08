@@ -95,14 +95,19 @@ local function current_file_directory()
 	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
 end
 
-local function pick(title, prompt, lines, on_pick)
-	fzf.run({ '--prompt=' .. prompt .. '> ', '--layout=reverse' }, on_pick, lines, {
+local function pick(title, args, lines, on_pick, size)
+	fzf.run(vim.list_extend({ '--layout=reverse' }, args), on_pick, lines, {
 		title = title,
-		width = 0.6,
-		height = 0.4,
+		width = size.width,
+		height = size.height,
 		winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder,FloatTitle:DiffWindowBorder',
 		winblend = 10,
 	})
+end
+
+local function commit_preview()
+	local directory = vim.fn.shellescape(current_file_directory())
+	return '--preview=git -C ' .. directory .. " show --stat --color=always --format='%C(yellow)%h%Creset %s%n%an, %ar%n' {1}"
 end
 
 local function set_base(revision, on_done)
@@ -121,9 +126,9 @@ local function complete_base(arglead)
 end
 
 local function ask_base(on_done)
-	pick('diff base · now ' .. base, 'base', git.revisions(current_file_directory()), function(selected)
+	pick('diff base · now ' .. base, { '--prompt=base> ' }, git.revisions(current_file_directory()), function(selected)
 		set_base(selected[1], on_done)
-	end)
+	end, { width = 0.5, height = 0.4 })
 end
 
 local function jump(direction)
@@ -147,9 +152,10 @@ local function jump(direction)
 end
 
 local function pick_commit(title, commits, on_done)
-	pick(title, 'history', commits, function(selected)
+	local args = { '--prompt=history> ', '--delimiter=\t', commit_preview(), '--preview-window=right,55%' }
+	pick(title, args, commits, function(selected)
 		set_base(selected[1]:match('^%x+'), on_done)
-	end)
+	end, { width = 0.85, height = 0.6 })
 end
 
 local function line_history(first, last, on_done)
