@@ -40,7 +40,8 @@ end
 
 local function toggling(first, second)
 	local function switch_to(view)
-		return 'change-preview~' .. view.command .. '~+change-preview-label~ ' .. view.label .. ' ~'
+		local command = view.command:gsub('{1}', '\\{1}')
+		return 'change-preview~' .. command .. '~+change-preview-label~ ' .. view.label .. ' ~'
 	end
 	local script = 'if [ "$FZF_PREVIEW_LABEL" = " ' .. second.label .. ' " ]; then printf %s ' .. quoted(switch_to(first))
 		.. '; else printf %s ' .. quoted(switch_to(second)) .. '; fi'
