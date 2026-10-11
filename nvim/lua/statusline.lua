@@ -4,9 +4,10 @@ local M = {}
 
 local function base_segment(bufnr)
 	if not diff.in_repository(bufnr) then return '' end
-	local base = diff.base(bufnr)
-	if base == 'HEAD' then return '⇄ ' .. base end
-	return '%#DiffSignChange#⇄ ' .. base .. '%*'
+	local c = diff.comparison(bufnr)
+	local text = c.left .. ' ⇄ ' .. c.right .. (c.age and ' · ' .. c.age or '')
+	if c.default then return text end
+	return '%#DiffSignChange#' .. text .. '%*'
 end
 
 function M.render()

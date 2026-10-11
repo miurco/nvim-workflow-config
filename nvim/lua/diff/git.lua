@@ -101,6 +101,17 @@ function M.commit(path, revision, on_done)
 	end)
 end
 
+function M.describe(path, revision, on_done)
+	in_repository(path, function(root)
+		if not root then return on_done(nil) end
+		git(root, { 'log', '-1', '--format=%h%x09%s%x09%ar', revision }, function(out)
+			if out.code ~= 0 then return on_done(nil) end
+			local hash, subject, age = vim.trim(out.stdout):match('^(%x+)\t(.*)\t(.*)$')
+			on_done(hash and { text = hash .. ' ' .. subject, age = age })
+		end)
+	end)
+end
+
 function M.commit_patch(path, revision, into, on_done)
 	in_repository(path, function(root)
 		if not root then return on_done(nil) end

@@ -34,6 +34,6 @@ h.press('q')
 vim.cmd('silent !git checkout -q -- f.txt')
 h.wait(1000)
 h.press(' hp')
-h.check('a clean file has no working patch', h.last_message(), 'no changes against HEAD')
+h.check('a clean file has no working patch', h.last_message(), 'no changes, disk ⇄ HEAD')
 
 h.finish()

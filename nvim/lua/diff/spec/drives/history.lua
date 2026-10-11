@@ -26,7 +26,7 @@ fzf.pick, fzf.key = fzf.last().lines[2], ''
 h.press(' hp')
 h.press('h')
 h.wait(1500)
-h.check('picking an older commit makes it the base', { diff.base(), h.float_title() }, { older, 'hunk 1 of 1 · ' .. older })
+h.check('picking an older commit makes it the base', { diff.base(), h.float_title() }, { older, 'hunk 1 of 1 · disk ⇄ ' .. older .. ' init' })
 
 h.press('q')
 vim.cmd('DiffBase HEAD')

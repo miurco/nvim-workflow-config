@@ -27,6 +27,33 @@ local function base_of(bufnr)
 	return vim.b[bufnr or 0].diff_base or base
 end
 
+local labels = { HEAD = { text = 'HEAD' }, index = { text = 'staged' } }
+
+local function label(revision)
+	return labels[revision] or { text = revision }
+end
+
+local function comparison(bufnr)
+	bufnr = bufnr or 0
+	local commit, against = vim.b[bufnr].diff_commit, base_of(bufnr)
+	local left = commit and label(commit).text or 'disk'
+	local right = commit and against == commit .. '^' and { text = 'its parent' } or label(against)
+	return { left = left, right = right.text, age = right.age, default = against == 'HEAD' }
+end
+
+local function sides(bufnr)
+	local c = comparison(bufnr)
+	return c.left .. ' ⇄ ' .. c.right
+end
+
+local function learn_label(revision, on_done)
+	if labels[revision] or not revision:match('^%x+$') then return on_done() end
+	git.describe(path_of(vim.api.nvim_get_current_buf()), revision, function(described)
+		labels[revision] = described or { text = revision }
+		on_done()
+	end)
+end
+
 local function current_directory()
 	local path = path_of(vim.api.nvim_get_current_buf())
 	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
@@ -111,15 +138,17 @@ local function set_base(revision, on_done)
 		if not canonical then
 			return vim.notify('DiffBase: unknown revision ' .. revision, vim.log.levels.ERROR)
 		end
-		local bufnr = vim.api.nvim_get_current_buf()
-		if vim.b[bufnr].diff_base then
-			vim.b[bufnr].diff_base = canonical
-			load(bufnr, on_done)
-		else
-			base = canonical
-			reload(on_done)
-		end
-		vim.cmd.redrawstatus()
+		learn_label(canonical, function()
+			local bufnr = vim.api.nvim_get_current_buf()
+			if vim.b[bufnr].diff_base then
+				vim.b[bufnr].diff_base = canonical
+				load(bufnr, on_done)
+			else
+				base = canonical
+				reload(on_done)
+			end
+			vim.cmd.redrawstatus()
+		end)
 	end)
 end
 
@@ -129,7 +158,7 @@ local function complete_base(arglead)
 end
 
 local function ask_base(on_done)
-	local title = 'diff base · now ' .. base_of(vim.api.nvim_get_current_buf())
+	local title = 'compare disk with · now ' .. comparison().right
 	pickers.revision(title, git.revisions(current_directory()), function(revision)
 		set_base(revision, on_done)
 	end)
@@ -145,7 +174,7 @@ local function jump(direction)
 	local target = jump_to.target(starts, vim.fn.line('.'), direction)
 
 	if not target then
-		vim.notify('no changes against ' .. base_of(vim.api.nvim_get_current_buf()))
+		vim.notify('no changes, ' .. sides())
 	else
 		vim.schedule(function()
 			vim.api.nvim_win_set_cursor(0, { target, 0 })
@@ -158,16 +187,22 @@ end
 local show_commit
 
 local function open_snapshot(path, revision, on_close)
-	local name = vim.fn.fnamemodify(path, ':.') .. ' @ ' .. revision
-	local existing = vim.fn.bufnr(name)
-	if existing ~= -1 then return vim.cmd.buffer(existing) end
+	git.describe(path, revision, function(described)
+		if not described then return vim.notify('no commit ' .. revision) end
+		local hash = described.text:match('^%x+')
+		labels[hash] = described
 
-	git.baseline(path, revision, function(text)
-		local bufnr = snapshot.create(name, path, text or '', on_close)
-		vim.b[bufnr].diff_path, vim.b[bufnr].diff_base = path, revision .. '^'
-		vim.keymap.set('n', 'f', function() show_commit(revision) end, { buffer = bufnr, nowait = true })
-		vim.cmd.buffer(bufnr)
-		load(bufnr)
+		local name = vim.fn.fnamemodify(path, ':.') .. ' @ ' .. hash
+		local existing = vim.fn.bufnr(name)
+		if existing ~= -1 then return vim.cmd.buffer(existing) end
+
+		git.baseline(path, hash, function(text)
+			local bufnr = snapshot.create(name, path, text or '', on_close)
+			vim.b[bufnr].diff_path, vim.b[bufnr].diff_commit, vim.b[bufnr].diff_base = path, hash, hash .. '^'
+			vim.keymap.set('n', 'f', function() show_commit(hash) end, { buffer = bufnr, nowait = true })
+			vim.cmd.buffer(bufnr)
+			load(bufnr)
+		end)
 	end)
 end
 
@@ -238,13 +273,13 @@ local function open_hunk_window()
 	local opened = buffer and buffer.baseline and hunk_window.open({
 		baseline = buffer.baseline,
 		text = buffer_text(bufnr),
-		base = base_of(bufnr),
+		comparison = sides(bufnr),
 		change_base = function() ask_base(open_hunk_window) end,
 		history = function(hunk) ask_history(hunk, open_hunk_window) end,
 		files = function() show_commit(base_of(bufnr)) end,
 		patch = working_patch,
 	})
-	if not opened then vim.notify('no changes against ' .. base_of(bufnr)) end
+	if not opened then vim.notify('no changes, ' .. sides(bufnr)) end
 end
 
 local function file_history()
@@ -292,7 +327,7 @@ vim.api.nvim_create_autocmd('VimEnter', { group = group, callback = function() r
 
 vim.api.nvim_create_user_command('DiffBase', function(opts)
 	if opts.args == '' then
-		return vim.notify('diff base: ' .. base_of(vim.api.nvim_get_current_buf()))
+		return vim.notify(sides())
 	end
 	set_base(opts.args)
 end, {
@@ -318,6 +353,7 @@ end, { nargs = 1, complete = complete_base, desc = 'Open this file as it was at 
 
 return {
 	base = base_of,
+	comparison = comparison,
 	in_repository = function(bufnr)
 		local buffer = state[bufnr]
 		return buffer ~= nil and not buffer.outside_repository

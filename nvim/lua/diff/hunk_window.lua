@@ -7,7 +7,7 @@ local KEYS = '] [ next/prev   y yank old   u revert   b base   h history   f fil
 local M = {}
 
 function M.open(opts)
-	local baseline, text, base = opts.baseline, opts.text, opts.base
+	local baseline, text = opts.baseline, opts.text
 	local source_window, bufnr = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
 	local list = hunks.list(baseline, text)
 	local index = hunks.at(list, vim.fn.line('.'))
@@ -17,7 +17,7 @@ function M.open(opts)
 	local panel
 
 	local function title()
-		return ('hunk %d of %d · %s'):format(index, #list, base)
+		return ('hunk %d of %d · %s'):format(index, #list, opts.comparison)
 	end
 
 	local function lines()

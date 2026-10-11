@@ -7,13 +7,13 @@ h.set_lines({ 'one', 'TWO', 'three', 'FOUR' })
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
 
 h.press(' hp')
-h.check('starts against HEAD', h.float_title(), 'hunk 1 of 1 · HEAD')
+h.check('starts against HEAD', h.float_title(), 'hunk 1 of 1 · disk ⇄ HEAD')
 
 fzf.pick = 'v1'
 h.press('b')
 h.wait(1500)
-h.check('b offers the revisions', { fzf.last().opts.title, fzf.last().lines[1], fzf.last().lines[2] }, { 'diff base · now HEAD', 'index', 'HEAD' })
-h.check('picking a revision reopens the window against it', { h.float_title(), diff.base() }, { 'hunk 2 of 2 · v1', 'v1' })
+h.check('b offers the revisions', { fzf.last().opts.title, fzf.last().lines[1], fzf.last().lines[2] }, { 'compare disk with · now HEAD', 'index', 'HEAD' })
+h.check('picking a revision reopens the window against it', { h.float_title(), diff.base() }, { 'hunk 2 of 2 · disk ⇄ v1', 'v1' })
 
 h.press('q')
 fzf.pick = 'nope'
