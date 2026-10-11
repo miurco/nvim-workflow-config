@@ -8,18 +8,7 @@ local glyphs = {
 	changedelete = { '~', 'DiffSignChange' },
 }
 
-local function link_highlights()
-	vim.api.nvim_set_hl(0, 'DiffSignAdd', { link = 'Added', default = true })
-	vim.api.nvim_set_hl(0, 'DiffSignChange', { link = 'Changed', default = true })
-	vim.api.nvim_set_hl(0, 'DiffSignDelete', { link = 'Removed', default = true })
-end
-
-link_highlights()
-
-vim.api.nvim_create_autocmd('ColorScheme', {
-	group = vim.api.nvim_create_augroup('diff.signs', {}),
-	callback = link_highlights,
-})
+require('diff.highlights').link({ DiffSignAdd = 'Added', DiffSignChange = 'Changed', DiffSignDelete = 'Removed' })
 
 local M = {}
 

@@ -8,17 +8,7 @@ local highlights = {
 local PADDING = ' '
 local BLEND = 10
 
-local function link_highlights()
-	vim.api.nvim_set_hl(0, 'DiffWindow', { link = 'NormalFloat', default = true })
-	vim.api.nvim_set_hl(0, 'DiffWindowBorder', { link = 'FloatBorder', default = true })
-end
-
-link_highlights()
-
-vim.api.nvim_create_autocmd('ColorScheme', {
-	group = vim.api.nvim_create_augroup('diff.window', {}),
-	callback = link_highlights,
-})
+require('diff.highlights').link({ DiffWindow = 'NormalFloat', DiffWindowBorder = 'FloatBorder' })
 
 local M = {}
 

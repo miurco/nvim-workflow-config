@@ -117,7 +117,8 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `init.lua` | state, the base per buffer, autocommands, commands and keys |
 | `git.lua` | the baseline via `git show <base>:<file>`, histories and commits via `git log` / `git show`, async |
 | `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
-| `signs.lua` | extmarks and highlight groups |
+| `signs.lua` | extmarks in the gutter |
+| `highlights.lua` | default highlight links that survive a colourscheme change |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
 | `register.lua` | one yank that also fills the system clipboard when `'clipboard'` says so |

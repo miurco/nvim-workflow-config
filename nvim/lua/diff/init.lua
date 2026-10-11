@@ -48,15 +48,14 @@ end
 
 local function learn_label(revision, on_done)
 	if labels[revision] or not revision:match('^%x+$') then return on_done() end
-	git.describe(path_of(vim.api.nvim_get_current_buf()), revision, function(described)
+	git.describe(path_of(0), revision, function(described)
 		labels[revision] = described or { text = revision }
 		on_done()
 	end)
 end
 
 local function current_directory()
-	local path = path_of(vim.api.nvim_get_current_buf())
-	return path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
+	return vim.fs.dirname(path_of(0))
 end
 
 local function buffer_text(bufnr)
@@ -213,7 +212,7 @@ local function patch_written(file)
 end
 
 local function commit_patch(revision)
-	git.commit_patch(path_of(vim.api.nvim_get_current_buf()), revision, vim.fn.getcwd(), patch_written)
+	git.commit_patch(path_of(0), revision, vim.fn.getcwd(), patch_written)
 end
 
 local function working_patch(bufnr)
@@ -223,7 +222,7 @@ end
 
 show_commit = function(revision)
 	if revision == 'index' then return vim.notify('the index is not a commit') end
-	git.commit(path_of(vim.api.nvim_get_current_buf()), revision, function(commit)
+	git.commit(path_of(0), revision, function(commit)
 		if not commit then return vim.notify('no commit ' .. revision) end
 		commit_window.open(commit, {
 			open = function(path, hash) open_snapshot(path, hash, function() show_commit(hash) end) end,
@@ -234,7 +233,7 @@ show_commit = function(revision)
 end
 
 local function project_log()
-	local path = path_of(vim.api.nvim_get_current_buf())
+	local path = path_of(0)
 	git.log(path, function(commits)
 		if #commits == 0 then return vim.notify('no commits here') end
 		pickers.log('log', commits, pickers.stat_preview(current_directory()), function(_, revision)
@@ -244,7 +243,7 @@ local function project_log()
 end
 
 local function pick_commit(title, commits, preview, on_done)
-	local path = path_of(vim.api.nvim_get_current_buf())
+	local path = path_of(0)
 	pickers.commit(title, commits, preview, function(key, revision)
 		if key == 'ctrl-o' then return open_snapshot(path, revision) end
 		set_base(revision, on_done)
@@ -252,8 +251,7 @@ local function pick_commit(title, commits, preview, on_done)
 end
 
 local function line_history(first, last, on_done)
-	local bufnr = vim.api.nvim_get_current_buf()
-	local path, from = path_of(bufnr), base_of(bufnr)
+	local path, from = path_of(0), base_of(0)
 	git.line_history(path, from, first, last, function(commits)
 		if #commits == 0 then return vim.notify('no history for these lines') end
 		local title = 'history of lines ' .. first .. '-' .. last .. ' · ' .. from
@@ -283,10 +281,11 @@ local function open_hunk_window()
 end
 
 local function file_history()
-	local path = path_of(vim.api.nvim_get_current_buf())
+	local path = path_of(0)
+	local name = vim.fs.basename(path)
 	git.file_history(path, function(commits)
 		if #commits == 0 then return vim.notify('no history for this file') end
-		pick_commit('history of ' .. vim.fn.fnamemodify(path, ':t'), commits, pickers.stat_preview(current_directory(), vim.fn.fnamemodify(path, ':t')), open_hunk_window)
+		pick_commit('history of ' .. name, commits, pickers.stat_preview(current_directory(), name), open_hunk_window)
 	end)
 end
 
@@ -321,9 +320,10 @@ vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
 	callback = function(event) forget(event.buf) end,
 })
 
-vim.api.nvim_create_autocmd({ 'FocusGained', 'ShellCmdPost', 'TermClose' }, { group = group, callback = function() reload() end })
-
-vim.api.nvim_create_autocmd('VimEnter', { group = group, callback = function() reload() end })
+vim.api.nvim_create_autocmd({ 'VimEnter', 'FocusGained', 'ShellCmdPost', 'TermClose' }, {
+	group = group,
+	callback = function() reload() end,
+})
 
 vim.api.nvim_create_user_command('DiffBase', function(opts)
 	if opts.args == '' then
@@ -348,7 +348,7 @@ vim.api.nvim_create_user_command('DiffCommit', function(opts)
 	show_commit(opts.args)
 end, { nargs = 1, complete = complete_base, desc = 'Files a commit touched' })
 vim.api.nvim_create_user_command('DiffOpen', function(opts)
-	open_snapshot(path_of(vim.api.nvim_get_current_buf()), opts.args)
+	open_snapshot(path_of(0), opts.args)
 end, { nargs = 1, complete = complete_base, desc = 'Open this file as it was at a revision' })
 
 return {
@@ -358,5 +358,4 @@ return {
 		local buffer = state[bufnr]
 		return buffer ~= nil and not buffer.outside_repository
 	end,
-	complete = complete_base,
 }
