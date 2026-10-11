@@ -2,7 +2,7 @@
 
 Shows where you changed each buffer, and lets you pick what "changed" is measured against. No plugin; `vim.text.diff`, `vim.system` and extmarks do the work.
 
-Loaded from `nvim/init.lua` with `require('diff')`.
+Loaded from `nvim/init.lua` with `require('diff')`. The words used here are defined in `LANGUAGE.md`; how it is developed and checked is in `spec/README.md`.
 
 ## Signs
 
