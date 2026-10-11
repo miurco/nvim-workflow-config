@@ -2,7 +2,6 @@ local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
 local pickers = require('diff.pickers')
-local register = require('diff.register')
 local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
 local signs = require('diff.signs')
@@ -205,21 +204,6 @@ local function open_snapshot(path, revision, on_close)
 	end)
 end
 
-local function patch_written(file)
-	if not file then return vim.notify('nothing to put in a patch') end
-	register.yank(file)
-	vim.notify('patch written and path yanked: ' .. vim.fn.fnamemodify(file, ':.'))
-end
-
-local function commit_patch(revision)
-	git.commit_patch(path_of(0), revision, vim.fn.getcwd(), patch_written)
-end
-
-local function working_patch(bufnr)
-	if vim.bo[bufnr].modified then return vim.notify('write the buffer first, the patch reads the file on disk') end
-	git.working_patch(path_of(bufnr), base_of(bufnr), vim.fn.getcwd(), patch_written)
-end
-
 show_commit = function(revision)
 	if revision == 'index' then return vim.notify('the index is not a commit') end
 	git.commit(path_of(0), revision, function(commit)
@@ -227,7 +211,6 @@ show_commit = function(revision)
 		commit_window.open(commit, {
 			open = function(path, hash) open_snapshot(path, hash, function() show_commit(hash) end) end,
 			set_base = set_base,
-			patch = commit_patch,
 		})
 	end)
 end
@@ -275,7 +258,6 @@ local function open_hunk_window()
 		change_base = function() ask_base(open_hunk_window) end,
 		history = function(hunk) ask_history(hunk, open_hunk_window) end,
 		files = function() show_commit(base_of(bufnr)) end,
-		patch = working_patch,
 	})
 	if not opened then vim.notify('no changes, ' .. sides(bufnr)) end
 end

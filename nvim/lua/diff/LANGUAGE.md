@@ -5,7 +5,7 @@ One word per thing. Code, README, spec, status line and conversation use these w
 ## Sides
 
 **disk**
-The working copy: the file as the engineer has it. The buffer is its live view, unsaved typing included. The gutter and the hunk window follow the buffer; a working patch reads disk.
+The working copy: the file as the engineer has it. The buffer is its live view, unsaved typing included. The gutter and the hunk window follow the buffer.
 
 **base**
 The revision disk is compared against. One global default, `HEAD`; a snapshot buffer carries its own. Named `HEAD`, `staged` (the index), a branch or tag, or a commit.
@@ -19,7 +19,7 @@ The revision disk is compared against. One global default, `HEAD`; a snapshot bu
 Git's unit of work. Reading a commit means its delta from its parent.
 
 **hunk**
-One contiguous run of lines that differ between base and disk. Smallest unit the module shows, jumps to, yanks, reverts or patches.
+One contiguous run of lines that differ between base and disk. Smallest unit the module shows, jumps to, yanks or reverts.
 
 **sign**
 One mark in the gutter for one buffer line: added, changed, deleted below, deleted above line 1, changed and deleted.
@@ -27,16 +27,13 @@ One mark in the gutter for one buffer line: added, changed, deleted below, delet
 **gutter**
 The margin left of the text where signs and line numbers live. Annotation, never content.
 
-**patch**
-Hunks in a file for someone else. A *commit patch* (`git format-patch`, applied with `git am`) carries the commit's message and author. A *working patch* (`git diff`, applied with `git apply`) carries disk's changes to one file against the base.
-
 ## Windows
 
 **hunk window**
-`<leader>hp`. Focused float on one hunk: `-` base lines, `+` disk lines, title `hunk 2 of 5 · disk ⇄ HEAD`. Keys walk hunks, yank, revert, change base, open histories, files, patch.
+`<leader>hp`. Focused float on one hunk: `-` base lines, `+` disk lines, title `hunk 2 of 5 · disk ⇄ HEAD`. Keys walk hunks, yank, revert, change base, open histories, files.
 
 **commit window**
-`f`, `:DiffCommit`, or a pick in the project log. Focused float listing the files one commit touched. Keys open a file at the commit, make it the base, yank the hash, write its patch.
+`f`, `:DiffCommit`, or a pick in the project log. Focused float listing the files one commit touched. Keys open a file at the commit, make it the base, yank the hash.
 
 **snapshot buffer**
 A read-only buffer holding a file as it was at a commit, named `file @ hash`, base the commit's parent. Reached with `ctrl-o` in a history picker, `<CR>` in the commit window, or `:DiffOpen`. `<Esc>` leaves it.

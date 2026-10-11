@@ -51,7 +51,6 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `b` | pick another base from an fzf list of revisions; the window reopens against it |
 | `h` | fzf list of the commits that touched the hunk's lines (`git log -L`); picking one makes it the base |
 | `f` | the commit window for the base commit |
-| `p` | write your changes to this file against the base as `<file>.<base>.patch` in the current directory, path yanked; the buffer must be written first |
 | `<CR>` | close, stay on the hunk |
 | `q` / `<Esc>` | close, go back to where you opened it |
 
@@ -92,7 +91,6 @@ Answers *what delta does this commit introduce*. One line per file the commit to
 | `<CR>` | open the file under the cursor as it was at the commit, against its parent; `<Esc>` there comes back here |
 | `b` | make the commit the base for your buffer |
 | `y` | yank the hash |
-| `p` | write the commit as `0001-<subject>.patch` (`git format-patch`) in the current directory, path yanked; a colleague applies it with `git am` |
 | `q` / `<Esc>` | close |
 
 Walking a commit is `<CR>`, read, `<Esc>`, `j`, `<CR>`.
