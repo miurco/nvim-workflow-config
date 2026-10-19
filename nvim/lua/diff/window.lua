@@ -1,10 +1,5 @@
 local namespace = vim.api.nvim_create_namespace('diff.window')
 
-local highlights = {
-	['-'] = 'DiffSignDelete', ['+'] = 'DiffSignAdd',
-	D = 'DiffSignDelete', A = 'DiffSignAdd', M = 'DiffSignChange', R = 'DiffSignChange',
-}
-
 local PADDING = ' '
 local BLEND = 10
 
@@ -24,7 +19,7 @@ local function padded(lines)
 	return vim.tbl_map(function(line) return PADDING .. line .. PADDING end, lines)
 end
 
-local function fill(bufnr, lines)
+local function fill(bufnr, lines, highlights)
 	vim.bo[bufnr].modifiable = true
 	vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, padded(lines))
 	for index, line in ipairs(lines) do
@@ -55,7 +50,8 @@ end
 function M.open(source_window, lnum, lines, opts)
 	local bufnr = vim.api.nvim_create_buf(false, true)
 	vim.bo[bufnr].bufhidden = 'wipe'
-	fill(bufnr, lines)
+	local highlights = opts.highlights or {}
+	fill(bufnr, lines, highlights)
 
 	local config = geometry(source_window, lnum, lines, opts.title, opts.footer)
 	config.style, config.border = 'minimal', vim.g.border_style or 'rounded'
@@ -73,7 +69,7 @@ function M.open(source_window, lnum, lines, opts)
 	end
 
 	function panel.show(at_lnum, new_lines, title)
-		fill(bufnr, new_lines)
+		fill(bufnr, new_lines, highlights)
 		vim.api.nvim_win_set_config(window, geometry(source_window, at_lnum, new_lines, title, opts.footer))
 		vim.api.nvim_win_set_cursor(window, { 1, 0 })
 	end

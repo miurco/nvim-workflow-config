@@ -1,6 +1,7 @@
 local register = require('diff.register')
 local window = require('diff.window')
 
+local HIGHLIGHTS = { D = 'DiffSignDelete', A = 'DiffSignAdd', M = 'DiffSignChange', R = 'DiffSignChange' }
 local KEYS = '<CR> open file   b base   y hash   q close'
 
 local M = {}
@@ -17,6 +18,7 @@ function M.open(commit, actions)
 	panel = window.open(source_window, vim.fn.line('.'), lines, {
 		title = commit.hash .. ' · ' .. commit.subject,
 		footer = KEYS,
+		highlights = HIGHLIGHTS,
 		keys = {
 			['<CR>'] = function() local file = chosen(); panel.close(); actions.open(file.path, commit.hash) end,
 			['b'] = function() panel.close(); actions.set_base(commit.hash) end,

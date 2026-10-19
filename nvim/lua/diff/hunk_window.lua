@@ -2,6 +2,7 @@ local hunks = require('diff.hunks')
 local register = require('diff.register')
 local window = require('diff.window')
 
+local HIGHLIGHTS = { ['-'] = 'DiffSignDelete', ['+'] = 'DiffSignAdd' }
 local KEYS = '] [ next/prev   y yank old   u revert   b base   h history   f files   <CR> stay   q back'
 
 local M = {}
@@ -59,6 +60,7 @@ function M.open(opts)
 	panel = window.open(source_window, list[index].lnum, lines(), {
 		title = title(),
 		footer = KEYS,
+		highlights = HIGHLIGHTS,
 		keys = {
 			[']'] = function() step(1) end,
 			['['] = function() step(-1) end,

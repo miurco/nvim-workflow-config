@@ -13,7 +13,7 @@ About 30 seconds. Prints one `ok` or `FAIL` line per check, `all green` at the e
 | Kind | Where | Needs | Runs in |
 |------|-------|-------|---------|
 | pure cases | `hunks_spec.lua` | nothing: two strings in, a table out | `nvim -l`, one second |
-| drives | `drives/*.lua` | a buffer, a git repository, the keys | headless Neovim, a few seconds each |
+| drives | `lua/*/spec/drives/*.lua` | a buffer, a git repository, the keys | headless Neovim, a few seconds each |
 
 The pure cases are the inner loop: `hunks.lua` and `jump.lua` are written so that every rule about hunks (which sign, which line, which base range) can be checked with no editor and no git. Change a rule there first, watch the case fail, then make it pass.
 

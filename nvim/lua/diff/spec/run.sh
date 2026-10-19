@@ -12,7 +12,7 @@ printf 'one\nTWO\nthree\nfour\n' > "$repo/f.txt"
 git_ commit -qam second
 
 nvim --clean --cmd 'set rtp^=.' -l lua/diff/spec/hunks_spec.lua
-for drive in lua/diff/spec/drives/*.lua; do
+for drive in lua/*/spec/drives/*.lua; do
 	echo "--- $drive"
 	out=$(cd "$repo" && nvim --headless --clean \
 		--cmd "set rtp^=$nvim_dir noswapfile" \

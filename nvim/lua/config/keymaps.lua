@@ -100,4 +100,4 @@ end, { desc = "Run current Lua line" })
 vim.keymap.set('n', '<leader>ls', '<Cmd>LspStart<CR>', { desc = 'Start LSP' })
 
 -- Explore directory
-vim.keymap.set('n', '<leader>e', '<Cmd>lua Snacks.explorer.open()<CR>', { desc = 'Explore' })
+vim.keymap.set('n', '<leader>e', function() require('explore').open() end, { desc = 'Explore' })
