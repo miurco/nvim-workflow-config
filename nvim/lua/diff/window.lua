@@ -5,7 +5,12 @@ local BLEND = 10
 
 require('diff.highlights').link({ DiffWindow = 'NormalFloat', DiffWindowBorder = 'FloatBorder' })
 
-local M = {}
+local M = {
+	STYLE = {
+		winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder,FloatTitle:DiffWindowBorder',
+		winblend = BLEND,
+	},
+}
 
 local function widest(lines)
 	local width = 1
@@ -58,7 +63,7 @@ function M.open(source_window, lnum, lines, opts)
 	local window = vim.api.nvim_open_win(bufnr, true, config)
 	vim.wo[window].wrap = false
 	vim.wo[window].winblend = BLEND
-	vim.wo[window].winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder'
+	vim.wo[window].winhighlight = M.STYLE.winhighlight
 
 	local panel = {}
 

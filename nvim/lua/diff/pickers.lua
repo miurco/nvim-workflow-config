@@ -1,15 +1,12 @@
 local fzf = require('fzf')
+local window = require('diff.window')
 
 local COMMIT_FORMAT = "--format='%C(yellow)%h%Creset %s%n%an, %ar%n'"
-local STYLE = {
-	winhighlight = 'Normal:DiffWindow,FloatBorder:DiffWindowBorder,FloatTitle:DiffWindowBorder',
-	winblend = 10,
-}
 
 local M = {}
 
 local function run(title, args, lines, size, on_pick)
-	local opts = vim.tbl_extend('force', STYLE, size, { title = title })
+	local opts = vim.tbl_extend('force', window.STYLE, size, { title = title })
 	fzf.run(vim.list_extend({ '--layout=reverse' }, args), on_pick, lines, opts)
 end
 

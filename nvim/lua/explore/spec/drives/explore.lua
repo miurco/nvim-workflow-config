@@ -1,5 +1,6 @@
 local h = require('diff.spec.harness')
 local explore = require('explore')
+local fzf = require('fzf')
 
 vim.fn.mkdir('src/deep', 'p')
 vim.fn.writefile({ 'x' }, 'src/deep/file.txt')
@@ -29,5 +30,13 @@ explore.open()
 h.check('a file at the root is the cursor line', { h.float_lines(), vim.fn.line('.') }, { { 'src/', 'f.txt' }, 2 })
 h.press('q')
 h.check('q closes', h.float(), nil)
+
+explore.open()
+fzf.pick = 'src/deep/file.txt'
+h.press('/')
+h.check('/ searches every file under cwd and reveals the pick',
+	{ fzf.last().lines, fzf.last().opts.title, h.float_lines(), vim.fn.line('.') },
+	{ { 'f.txt', 'src/deep/file.txt', 'src/other.txt' }, 'search ' .. vim.fn.fnamemodify(vim.fn.getcwd(), ':~'), { 'src/', 'deep/', 'file.txt', 'other.txt', 'f.txt' }, 3 })
+h.press('q')
 
 h.finish()

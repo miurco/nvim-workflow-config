@@ -1,7 +1,8 @@
+local fzf = require('fzf')
 local register = require('diff.register')
 local window = require('diff.window')
 
-local KEYS = '<CR> open file / fold dir   y yank path   q close'
+local KEYS = '<CR> open file / fold dir   / search   y yank path   q close'
 
 local M = {}
 
@@ -33,8 +34,16 @@ local function ancestors_within(root, path)
 	return unfolded
 end
 
-function M.open()
-	local root, file = vim.fn.getcwd(), vim.api.nvim_buf_get_name(0)
+local function search(root, on_pick)
+	local files = vim.fn.systemlist({ 'fd', '--type', 'f' })
+	table.sort(files)
+	local opts = vim.tbl_extend('force', window.STYLE, { title = 'search ' .. vim.fn.fnamemodify(root, ':~'), width = 0.6, height = 0.5 })
+	fzf.run({ '--layout=reverse', '--prompt=/ ' }, function(selected) on_pick(selected[1]) end, files, opts)
+end
+
+function M.open(file)
+	local root = vim.fn.getcwd()
+	file = file or vim.api.nvim_buf_get_name(0)
 	local unfolded = ancestors_within(root, file)
 	local source_window, origin = vim.api.nvim_get_current_win(), vim.fn.line('.')
 	local title = vim.fn.fnamemodify(root, ':~')
@@ -75,6 +84,7 @@ function M.open()
 		footer = KEYS,
 		keys = {
 			['<CR>'] = function() local item = chosen(); if item.dir then toggle(item) else edit(item) end end,
+			['/'] = function() panel.close(); search(root, function(path) M.open(vim.fs.joinpath(root, path)) end) end,
 			['y'] = function() register.yank(vim.fs.relpath(root, chosen().path)); vim.notify('path yanked') end,
 			['q'] = function() panel.close() end,
 			['<Esc>'] = function() panel.close() end,

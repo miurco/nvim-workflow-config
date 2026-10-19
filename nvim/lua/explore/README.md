@@ -5,6 +5,7 @@
 | Key | Action |
 |-----|--------|
 | `<CR>` | on a file: open it and close; on a directory: fold or unfold it |
+| `/` | fzf over every file under the cwd (`fd`, so fzf's expressions apply); the pick is revealed in the tree, not opened |
 | `y` | yank the path relative to the cwd |
 | `q` / `<Esc>` | close |
 
