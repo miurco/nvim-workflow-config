@@ -1,13 +1,21 @@
-local fzf = require('fzf')
+local file_window = require('file_window')
+local find = require('find')
+local fixed = require('explore.fixed')
+local float = require('diff.window')
+local grep = require('grep')
+local hidden = require('hidden')
 local register = require('diff.register')
-local window = require('diff.window')
+local shortcuts = require('shortcuts')
 
-local KEYS = '<CR> open file / fold dir   / search   y yank path   q close'
+local KEYS = '<CR> open file / fold dir   / find   f find in dir   s grep in dir   h hidden   y yank path   q close'
+shortcuts.window('explore', 'tree', KEYS)
 
 local M = {}
 
+local followers = {}
+
 local function entries(directory)
-	local names = vim.fn.systemlist({ 'fd', '--max-depth', '1', '--base-directory', directory })
+	local names = vim.fn.systemlist(vim.list_extend({ 'fd', '--max-depth', '1', '--base-directory', directory }, hidden.fd_flags()))
 	table.sort(names, function(a, b)
 		local a_dir, b_dir = a:sub(-1) == '/', b:sub(-1) == '/'
 		if a_dir ~= b_dir then return a_dir end
@@ -34,19 +42,22 @@ local function ancestors_within(root, path)
 	return unfolded
 end
 
-local function search(root, on_pick)
-	local files = vim.fn.systemlist({ 'fd', '--type', 'f' })
-	table.sort(files)
-	local opts = vim.tbl_extend('force', window.STYLE, { title = 'search ' .. vim.fn.fnamemodify(root, ':~'), width = 0.6, height = 0.5 })
-	fzf.run({ '--layout=reverse', '--prompt=/ ' }, function(selected) on_pick(selected[1]) end, files, opts)
+local function directory_of(item)
+	return item.dir and item.path or vim.fs.dirname(item.path)
 end
 
-function M.open(file)
+local function step_into_a_file_window()
+	local window = file_window.find()
+	if window then vim.api.nvim_set_current_win(window) end
+end
+
+local function open(host, file)
+	step_into_a_file_window()
 	local root = vim.fn.getcwd()
 	file = file or vim.api.nvim_buf_get_name(0)
 	local unfolded = ancestors_within(root, file)
 	local source_window, origin = vim.api.nvim_get_current_win(), vim.fn.line('.')
-	local title = vim.fn.fnamemodify(root, ':~')
+	local drawn_with_hidden = hidden.shown()
 	local items = tree(root, 0, unfolded, {})
 	if #items == 0 then return vim.notify('nothing in ' .. root) end
 	local panel
@@ -62,35 +73,80 @@ function M.open(file)
 		return 1
 	end
 
+	local function title()
+		return vim.fn.fnamemodify(root, ':~') .. (hidden.shown() and ' · hidden on' or '')
+	end
+
 	local function chosen()
 		return items[vim.fn.line('.')]
 	end
 
+	local function on_chosen(action)
+		return function()
+			local item = chosen()
+			if item then action(item) end
+		end
+	end
+
+	local function redraw(path)
+		drawn_with_hidden = hidden.shown()
+		items = tree(root, 0, unfolded, {})
+		panel.show(origin, lines(), title())
+		vim.api.nvim_win_set_cursor(0, { line_of(path), 0 })
+	end
+
 	local function toggle(item)
 		unfolded[item.path] = not unfolded[item.path] or nil
-		items = tree(root, 0, unfolded, {})
-		panel.show(origin, lines(), title)
-		vim.api.nvim_win_set_cursor(0, { line_of(item.path), 0 })
+		redraw(item.path)
 	end
 
-	local function edit(item)
-		panel.close()
-		vim.api.nvim_set_current_win(source_window)
-		vim.cmd.edit(vim.fn.fnameescape(item.path))
+	local function follow_the_hidden_switch()
+		if hidden.shown() == drawn_with_hidden then return end
+		local item = chosen()
+		redraw(item and item.path)
 	end
 
-	panel = window.open(source_window, origin, lines(), {
-		title = title,
+	local function find_under(directory)
+		find.run({ title = 'find ' .. vim.fn.fnamemodify(directory, ':~'), cwd = directory }, function(selected)
+			open(host, vim.fs.joinpath(directory, selected[1]))
+		end)
+	end
+
+	panel = host.open(source_window, origin, lines(), {
+		title = title(),
 		footer = KEYS,
 		keys = {
-			['<CR>'] = function() local item = chosen(); if item.dir then toggle(item) else edit(item) end end,
-			['/'] = function() panel.close(); search(root, function(path) M.open(vim.fs.joinpath(root, path)) end) end,
-			['y'] = function() register.yank(vim.fs.relpath(root, chosen().path)); vim.notify('path yanked') end,
+			['<CR>'] = on_chosen(function(item) if item.dir then toggle(item) else file_window.edit(item.path) end end),
+			['/'] = function() find_under(root) end,
+			['f'] = on_chosen(function(item) find_under(directory_of(item)) end),
+			['s'] = on_chosen(function(item) grep.open(nil, directory_of(item)) end),
+			['h'] = hidden.toggle,
+			['y'] = on_chosen(function(item) register.yank(vim.fs.relpath(root, item.path)); vim.notify('path yanked') end),
 			['q'] = function() panel.close() end,
 			['<Esc>'] = function() panel.close() end,
 		},
 	})
+	followers[vim.api.nvim_get_current_buf()] = follow_the_hidden_switch
 	vim.api.nvim_win_set_cursor(0, { line_of(file), 0 })
+end
+
+local function every_tree_follows_the_hidden_switch()
+	for bufnr, follow in pairs(followers) do
+		local window = vim.fn.win_findbuf(bufnr)[1]
+		if window then vim.api.nvim_win_call(window, follow) else followers[bufnr] = nil end
+	end
+end
+
+local group = vim.api.nvim_create_augroup('explore.hidden', {})
+vim.api.nvim_create_autocmd({ 'TermClose', 'FocusGained' }, { group = group, callback = every_tree_follows_the_hidden_switch })
+vim.api.nvim_create_autocmd('User', { group = group, pattern = hidden.TOGGLED, callback = every_tree_follows_the_hidden_switch })
+
+function M.open(file)
+	open(float, file)
+end
+
+function M.fixed(file)
+	open(fixed, file)
 end
 
 return M

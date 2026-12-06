@@ -101,3 +101,6 @@ vim.keymap.set('n', '<leader>ls', '<Cmd>LspStart<CR>', { desc = 'Start LSP' })
 
 -- Explore directory
 vim.keymap.set('n', '<leader>e', function() require('explore').open() end, { desc = 'Explore' })
+require('shortcuts').entry('explore', '<leader>e', 'the tree in a float')
+vim.keymap.set('n', '<leader>E', function() require('explore').fixed() end, { desc = 'Explore, fixed on the left' })
+require('shortcuts').entry('explore', '<leader>E', 'the tree fixed on the left')

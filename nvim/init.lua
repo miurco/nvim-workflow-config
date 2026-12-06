@@ -61,6 +61,8 @@ require('grep')
 
 require('find')
 
+require('explore')
+
 -- Change signs in the gutter; :DiffBase picks the revision
 require('diff')
 

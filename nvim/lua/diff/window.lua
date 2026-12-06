@@ -44,7 +44,7 @@ local function geometry(source_window, lnum, lines, title, footer)
 		row = 1,
 		col = 0,
 		width = math.min(widest(vim.list_extend(padded(lines), { title, footer })), vim.o.columns - 4),
-		height = math.min(#lines, math.floor(vim.o.lines / 2)),
+		height = math.max(1, math.min(#lines, math.floor(vim.o.lines / 2))),
 		title = title,
 		title_pos = 'left',
 		footer = footer,
