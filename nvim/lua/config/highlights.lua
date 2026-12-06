@@ -22,6 +22,8 @@ vim.api.nvim_set_hl(0, 'NormalNC', { bg = '#0f1115' })
 -- layer; Ghostty's font-family-italic decides which face italic uses
 vim.api.nvim_set_hl(0, 'DiffWindow', { bg = '#1b1e26', italic = true })
 vim.api.nvim_set_hl(0, 'DiffWindowBorder', { fg = '#565f89', bg = '#1b1e26' })
+vim.api.nvim_set_hl(0, 'ShortcutsWindow', { link = 'DiffWindow' })
+vim.api.nvim_set_hl(0, 'ShortcutsBorder', { link = 'DiffWindowBorder' })
 
 -- Split separators - make them more visible
 vim.api.nvim_set_hl(0, 'WinSeparator', { fg = '#565f89', bold = true })  -- Brighter, bold separator
