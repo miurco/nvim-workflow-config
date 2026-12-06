@@ -1,9 +1,11 @@
 local hunks = require('diff.hunks')
 local register = require('diff.register')
 local window = require('diff.window')
+local shortcuts = require('shortcuts')
 
 local HIGHLIGHTS = { ['-'] = 'DiffSignDelete', ['+'] = 'DiffSignAdd' }
 local KEYS = '] [ next/prev   y yank old   u revert   b base   h history   f files   <CR> stay   q back'
+shortcuts.window('git', 'hunk window', KEYS)
 
 local M = {}
 

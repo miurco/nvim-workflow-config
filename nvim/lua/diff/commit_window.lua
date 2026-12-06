@@ -1,8 +1,10 @@
 local register = require('diff.register')
 local window = require('diff.window')
+local shortcuts = require('shortcuts')
 
 local HIGHLIGHTS = { D = 'DiffSignDelete', A = 'DiffSignAdd', M = 'DiffSignChange', R = 'DiffSignChange' }
 local KEYS = '<CR> open file   b base   y hash   q close'
+shortcuts.window('git', 'commit window', KEYS)
 
 local M = {}
 

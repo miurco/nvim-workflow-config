@@ -134,4 +134,4 @@ Staging, resetting, blame and word-level diff. The module answers *where did I c
 
 ## Requires
 
-Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`. Built against 0.13 nightly.
+Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`. Its windows register their keys with `shortcuts`. Built against 0.13 nightly.

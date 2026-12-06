@@ -1,4 +1,8 @@
+local shortcuts = require('shortcuts')
+
 local M = {}
+
+shortcuts.window('git', 'snapshot buffer', 'f files   q back')
 
 function M.create(name, path, text, on_close)
 	local bufnr = vim.api.nvim_create_buf(true, true)

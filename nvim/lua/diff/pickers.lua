@@ -1,7 +1,12 @@
 local fzf = require('fzf')
 local window = require('diff.window')
+local shortcuts = require('shortcuts')
 
 local COMMIT_FORMAT = "--format='%C(yellow)%h%Creset %s%n%an, %ar%n'"
+local HISTORY_KEYS = 'enter: compare   ctrl-o: open file at commit   ctrl-p: toggle preview'
+local LOG_KEYS = 'enter: files of the commit   ctrl-p: toggle preview'
+shortcuts.window('git', 'history picker', HISTORY_KEYS)
+shortcuts.window('git', 'project log', LOG_KEYS)
 
 local M = {}
 
@@ -24,11 +29,11 @@ local function commits(title, lines, preview, header, on_pick)
 end
 
 function M.commit(title, lines, preview, on_pick)
-	commits(title, lines, preview, '--header=enter: compare   ctrl-o: open file at commit   ctrl-p: toggle preview', on_pick)
+	commits(title, lines, preview, '--header=' .. HISTORY_KEYS, on_pick)
 end
 
 function M.log(title, lines, preview, on_pick)
-	commits(title, lines, preview, '--header=enter: files of the commit   ctrl-p: toggle preview', on_pick)
+	commits(title, lines, preview, '--header=' .. LOG_KEYS, on_pick)
 end
 
 local function quoted(text)

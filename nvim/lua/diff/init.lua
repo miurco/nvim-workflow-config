@@ -6,6 +6,7 @@ local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
 local signs = require('diff.signs')
 local snapshot = require('diff.snapshot')
+local shortcuts = require('shortcuts')
 
 local base = 'HEAD'
 local state = {}
@@ -320,10 +321,14 @@ end, {
 
 vim.keymap.set('n', ']c', function() return jump(1) end, { expr = true, desc = 'Next change' })
 vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 'Previous change' })
+shortcuts.entry('git', ']c [c', 'next / previous change')
 vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
+shortcuts.entry('git', '<leader>hp', 'hunk window')
 vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
 vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
+shortcuts.entry('git', '<leader>hh', 'buffer history, or line history of a selection')
 vim.keymap.set('n', '<leader>hl', project_log, { desc = 'Project log' })
+shortcuts.entry('git', '<leader>hl', 'project log')
 vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
 vim.api.nvim_create_user_command('DiffLog', project_log, { desc = 'Every commit, newest first' })
 vim.api.nvim_create_user_command('DiffCommit', function(opts)
