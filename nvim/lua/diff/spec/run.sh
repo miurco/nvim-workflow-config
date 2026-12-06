@@ -2,7 +2,8 @@
 cd "$(dirname "$0")/../../.." || exit 1
 nvim_dir=$PWD
 repo=$(mktemp -d)
-trap 'rm -rf "${repo:?}"' EXIT
+states=$(mktemp -d)
+trap 'rm -rf "${repo:?}" "${states:?}"' EXIT
 
 git_() { git -C "$repo" -c user.email=spec@diff -c user.name=spec "$@"; }
 git_ init -q
@@ -14,7 +15,7 @@ git_ commit -qam second
 nvim --clean --cmd 'set rtp^=.' -l lua/diff/spec/hunks_spec.lua
 for drive in lua/*/spec/drives/*.lua; do
 	echo "--- $drive"
-	out=$(cd "$repo" && nvim --headless --clean \
+	out=$(cd "$repo" && XDG_STATE_HOME=$(mktemp -d "$states/XXXXXX") nvim --headless --clean \
 		--cmd "set rtp^=$nvim_dir noswapfile" \
 		--cmd "set rtp^=$nvim_dir/lua/diff/spec/stub" \
 		--cmd "let g:border_style='rounded' | let mapleader=' '" \

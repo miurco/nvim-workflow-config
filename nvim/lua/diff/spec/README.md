@@ -30,6 +30,8 @@ f.txt   commit "second"  HEAD      one / TWO / three / four
 
 So against `HEAD` the file is clean, against `v1` line 2 differs, and `git log -L2,2:f.txt` lists two commits. Every drive starts from this and edits the buffer in memory to make the hunks it needs.
 
+Each drive also gets an empty state directory of its own (`XDG_STATE_HOME`), so the hidden switch starts off and no drive can flip yours.
+
 ## Writing a drive
 
 ```lua
@@ -45,7 +47,7 @@ h.check('opens on the hunk', h.float_title(), 'hunk 1 of 1 · HEAD')
 h.finish()
 ```
 
-`harness.lua` has the few helpers the drives share: `press`, `wait`, `open`, `set_lines`, `lines`, `signs`, `float`, `float_title`, `float_lines`, `last_message`, `git`, `check`, `finish`. `check` compares with `vim.deep_equal` and prints the diff on failure; `finish` exits with the right code. One drive per behaviour, named for it.
+`harness.lua` has the few helpers the drives share: `press`, `wait`, `open`, `set_lines`, `lines`, `signs`, `float`, `float_title`, `float_lines`, `without_colour`, `last_message`, `git`, `check`, `finish`. `check` compares with `vim.deep_equal` and prints the diff on failure; `finish` exits with the right code. One drive per behaviour, named for it.
 
 Two things to know when a drive misbehaves:
 
@@ -58,12 +60,14 @@ The pickers run the real `fzf` binary in a terminal, which cannot complete headl
 
 ```lua
 local fzf = require('fzf')
-fzf.pick = 'v1'            -- the line the "user" selects, nil means cancel
+fzf.pick = 'v1'            -- the line the "user" selects, a list for several marked lines, nil means cancel
 fzf.key = 'ctrl-o'         -- for pickers that take --expect, '' means <CR>
 h.press('b')
 fzf.last().opts.title      -- what the picker was called
 fzf.last().lines           -- what it was offered
-fzf.has_arg('show %-%-stat')
+fzf.has_arg('show %-%-stat')   -- an argument matching this pattern
+fzf.has('--disabled')          -- this exact argument
+fzf.bind('ctrl-h')             -- the --bind argument for this key
 ```
 
 The look of the real float (size, colours, italic) is not covered by any drive; check it by eye after changing `window.lua`, `pickers.lua` or `fzf.lua`.

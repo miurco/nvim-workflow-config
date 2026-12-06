@@ -44,6 +44,10 @@ function M.float_lines()
 	return vim.tbl_map(vim.trim, vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(window), 0, -1, false))
 end
 
+function M.without_colour(line)
+	return (line:gsub('\27%[[%d;]*m', ''))
+end
+
 function M.last_message()
 	return vim.trim(vim.fn.execute('messages')):match('[^\n]*$')
 end
