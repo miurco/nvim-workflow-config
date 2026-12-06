@@ -59,6 +59,8 @@ require('font')
 -- :Grep / <leader>/
 require('grep')
 
+require('find')
+
 -- Change signs in the gutter; :DiffBase picks the revision
 require('diff')
 

@@ -5,6 +5,7 @@ local M = {}
 
 function M.run(args, on_select, lines, opts)
 	opts = opts or {}
+	if opts.cwd and vim.fn.isdirectory(opts.cwd) == 0 then return vim.notify('no directory ' .. opts.cwd) end
 	local out, input = vim.fn.tempname(), vim.fn.tempname()
 	if lines then vim.fn.writefile(lines, input) end
 	local stdin = lines and ' < ' .. vim.fn.shellescape(input) or ''
@@ -26,6 +27,7 @@ function M.run(args, on_select, lines, opts)
 	if opts.winblend then vim.wo[win].winblend = opts.winblend end
 	vim.fn.jobstart({ 'sh', '-c', 'fzf "$@"' .. stdin .. ' > ' .. vim.fn.shellescape(out), 'fzf', unpack(args) }, {
 		term = true,
+		cwd = opts.cwd,
 		on_exit = function()
 			vim.api.nvim_buf_delete(buf, { force = true })
 			local selected = vim.fn.filereadable(out) == 1 and vim.fn.readfile(out) or {}
