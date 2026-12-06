@@ -67,13 +67,16 @@ vim.keymap.set('n', '<leader>q', '<Cmd>w | bd<CR>', { desc = 'Save and close buf
 
 
 -- Quick list navigation
-vim.keymap.set('n', ']q',
-	function()
-		if not pcall(vim.cmd, 'cnext') then vim.cmd('cfirst') end
-		vim.cmd('normal! zvzz')
-	end, { desc = 'Quickfix next (wrap)' })
-vim.keymap.set('n', '>>', '<Cmd>cnext<CR>', { desc = 'Quickfix: next' })
-vim.keymap.set('n', '<<', '<Cmd>cprevious<CR>', { desc = 'Quickfix: prev' })
+local function quickfix_step(onward, start_over)
+	return function()
+		if pcall(vim.cmd, onward) or pcall(vim.cmd, start_over) then return vim.cmd('normal! zvzz') end
+		vim.notify('nothing in the quickfix list')
+	end
+end
+vim.keymap.set('n', ']q', quickfix_step('cnext', 'cfirst'), { desc = 'Quickfix next (wrap)' })
+vim.keymap.set('n', '<C-n>', quickfix_step('cnext', 'cfirst'), { desc = 'Quickfix: next (wrap)' })
+vim.keymap.set('n', '<C-p>', quickfix_step('cprevious', 'clast'), { desc = 'Quickfix: prev (wrap)' })
+require('shortcuts').entry('quickfix', '<C-n> <C-p>', 'next / previous item, around the ends')
 vim.keymap.set('n', ']l', function()
 	if not pcall(vim.cmd, 'lnext') then vim.cmd('lfirst') end
 	vim.cmd('normal! zvzz')
