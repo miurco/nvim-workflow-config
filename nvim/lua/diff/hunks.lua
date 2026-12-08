@@ -1,3 +1,5 @@
+local SHARE_THAT_MAKES_LINES_ALIKE = 0.4
+
 local M = {}
 
 function M.list(baseline, buffer)
@@ -114,6 +116,52 @@ end
 function M.revert(hunk, baseline)
 	local start = hunk.b_count == 0 and hunk.b_start or hunk.b_start - 1
 	return start, start + hunk.b_count, M.base_lines(hunk, baseline)
+end
+
+local function is_inside_a_character(text, index)
+	local byte = text:byte(index)
+	return byte ~= nil and byte >= 0x80 and byte < 0xC0
+end
+
+local function shared_ends(old, new)
+	local limit = math.min(#old, #new)
+	local prefix, suffix = 0, 0
+	while prefix < limit and old:byte(prefix + 1) == new:byte(prefix + 1) do prefix = prefix + 1 end
+	while prefix > 0 and is_inside_a_character(old, prefix + 1) do prefix = prefix - 1 end
+	while suffix < limit - prefix and old:byte(#old - suffix) == new:byte(#new - suffix) do suffix = suffix + 1 end
+	while suffix > 0 and is_inside_a_character(old, #old - suffix + 1) do suffix = suffix - 1 end
+	return prefix, suffix
+end
+
+function M.changed_part(old, new)
+	local prefix, suffix = shared_ends(old, new)
+	local alike = prefix + suffix >= SHARE_THAT_MAKES_LINES_ALIKE * math.max(#old, #new)
+	if not alike then return false end
+	return { old = { prefix, #old - suffix }, new = { prefix, #new - suffix } }
+end
+
+local function where_removed_lines_show(hunk)
+	if hunk.b_count > 0 then return hunk.b_start, true end
+	if hunk.b_start == 0 then return 1, true end
+	return hunk.b_start, false
+end
+
+function M.inline(list, baseline, buffer)
+	local base, disk = lines_of(baseline), lines_of(buffer)
+	return vim.tbl_map(function(hunk)
+		local lnum, above = where_removed_lines_show(hunk)
+		local parts = {}
+		for offset = 0, math.min(hunk.a_count, hunk.b_count) - 1 do
+			table.insert(parts, M.changed_part(base[hunk.a_start + offset], disk[hunk.b_start + offset]))
+		end
+		return {
+			removed = M.base_lines(hunk, baseline),
+			lnum = lnum,
+			above = above,
+			added = hunk.b_count > 0 and { hunk.b_start, hunk.b_start + hunk.b_count - 1 } or nil,
+			parts = parts,
+		}
+	end, list)
 end
 
 function M.lines(hunk, baseline, buffer)

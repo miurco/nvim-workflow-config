@@ -4,6 +4,7 @@ local jump_to = require('diff.jump')
 local pickers = require('diff.pickers')
 local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
+local inline = require('diff.inline')
 local side_by_side = require('diff.side_by_side')
 local signs = require('diff.signs')
 local snapshot = require('diff.snapshot')
@@ -75,8 +76,10 @@ local function render(bufnr)
 	local buffer = state[bufnr]
 	if not buffer or not buffer.baseline or not is_file_buffer(bufnr) then return end
 
-	buffer.hunks = hunks.list(buffer.baseline, buffer_text(bufnr))
+	local text = buffer_text(bufnr)
+	buffer.hunks = hunks.list(buffer.baseline, text)
 	signs.place(bufnr, hunks.signs(buffer.hunks))
+	if buffer.inline then inline.draw(bufnr, hunks.inline(buffer.hunks, buffer.baseline, text)) end
 end
 
 local function load(bufnr, on_done)
@@ -90,6 +93,7 @@ local function load(bufnr, on_done)
 		if not baseline then
 			buffer.outside_repository, buffer.hunks = true, {}
 			signs.clear(bufnr)
+			inline.clear(bufnr)
 		else
 			buffer.baseline = strip_carriage_returns(baseline, bufnr)
 			render(bufnr)
@@ -276,6 +280,16 @@ local function toggle_side_by_side()
 	side_by_side.open(base_text)
 end
 
+local function toggle_inline()
+	local bufnr = vim.api.nvim_get_current_buf()
+	local buffer = state[bufnr]
+	if not (buffer and buffer.baseline) then return vim.notify('no base for this buffer') end
+	buffer.inline = not buffer.inline
+	if not buffer.inline then return inline.clear(bufnr) end
+	render(bufnr)
+	if #buffer.hunks == 0 then vim.notify('no changes, ' .. sides(bufnr)) end
+end
+
 local function file_history()
 	local path = path_of(0)
 	local name = vim.fs.basename(path)
@@ -339,6 +353,8 @@ vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
 shortcuts.entry('git', '<leader>hp', 'hunk window')
 vim.keymap.set('n', '<leader>hd', toggle_side_by_side, { desc = 'Side by side with the base' })
 shortcuts.entry('git', '<leader>hd', 'side by side with the base')
+vim.keymap.set('n', '<leader>hv', toggle_inline, { desc = 'Inline view' })
+shortcuts.entry('git', '<leader>hv', 'inline view: the changes shown in the buffer, on / off')
 vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
 vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
 shortcuts.entry('git', '<leader>hh', 'buffer history, or line history of a selection')
@@ -346,6 +362,7 @@ vim.keymap.set('n', '<leader>hl', project_log, { desc = 'Project log' })
 shortcuts.entry('git', '<leader>hl', 'project log')
 vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
 vim.api.nvim_create_user_command('DiffLog', project_log, { desc = 'Every commit, newest first' })
+vim.api.nvim_create_user_command('DiffInline', toggle_inline, { desc = 'Show the changes in the buffer, on / off' })
 vim.api.nvim_create_user_command('DiffCommit', function(opts)
 	show_commit(opts.args)
 end, { nargs = 1, complete = complete_base, desc = 'Files a commit touched' })

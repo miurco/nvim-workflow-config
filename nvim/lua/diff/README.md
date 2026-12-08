@@ -29,12 +29,14 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `:DiffOpen <rev>` | open this file as it was at `<rev>`, read-only, compared against `<rev>^` |
 | `:DiffCommit <rev>` | the commit window: every file `<rev>` touched |
 | `:DiffLog` | fzf list of every commit in the repository; picking one opens its commit window |
+| `:DiffInline` | the inline view on or off for this buffer, same as `<leader>hv` |
 
 | Key | Action |
 |-----|--------|
 | `]c` | next change |
 | `[c` | previous change |
 | `<leader>hp` | open the hunk window |
+| `<leader>hv` | inline view: every change shown in the buffer itself; again to turn it off |
 | `<leader>hd` | side by side: the base in a window beside the buffer; again to close |
 | `<leader>hh` | file history, same as `:DiffHistory` |
 | `<leader>hh` (visual) | commits that touched the selected lines, mapped through the hunks to their base line numbers |
@@ -56,6 +58,18 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `q` / `<Esc>` | close, go back to where you opened it |
 
 The window snapshots the buffer when it opens; the keys read from that snapshot.
+
+## Inline view
+
+`<leader>hv` turns the buffer you are in into a reading of its own diff, all of it at once, where the hunk window shows one hunk at a time:
+
+- a line that is new or edited is tinted green
+- the base lines it replaced, or that were deleted, are shown in place just above it, tinted red; they are not part of the text, the cursor skips them and nothing is written
+- on an edited line the part that changed is tinted stronger, on both the old and the new line
+
+The buffer stays the buffer: you keep editing, the view follows what you type, a new base redraws it, and `]c` / `[c` walk the changes as before. It is on for the buffer you asked in, until `<leader>hv` again.
+
+The tints are kept in `tints.lua`. To change them set `DiffInlineAdded`, `DiffInlineAddedPart`, `DiffInlineRemoved` or `DiffInlineRemovedPart` in `config/highlights.lua`. The removed lines carry no syntax colours.
 
 ## Side by side
 
@@ -131,11 +145,13 @@ A file the base revision never knew, including an untracked one, has an empty ba
 |------|---------|
 | `init.lua` | state, the base per buffer, autocommands, commands and keys |
 | `git.lua` | the baseline via `git show <base>:<file>`, histories and commits via `git log` / `git show`, async |
-| `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts and `-`/`+` lines of it, pure |
+| `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts, `-`/`+` lines and inline view of it, pure |
 | `signs.lua` | extmarks in the gutter |
 | `highlights.lua` | default highlight links that survive a colourscheme change |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
+| `inline.lua` | the inline view: base lines as virtual lines, tints on disk lines |
+| `tints.lua` | the red and green behind removed and added lines |
 | `side_by_side.lua` | the base in a window beside the buffer, in Neovim's diff mode; knows nothing about git |
 | `register.lua` | one yank that also fills the system clipboard when `'clipboard'` says so |
 | `jump.lua` | where `]c` and `[c` land, pure |
@@ -148,7 +164,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 
 ## Deliberately absent
 
-Staging, resetting, blame and word-level diff. The module answers *where did I change this, and from what* and nothing else; `lazygit` covers the rest.
+Staging, resetting and blame. The module answers *where did I change this, and from what* and nothing else; `lazygit` covers the rest.
 
 ## Requires
 

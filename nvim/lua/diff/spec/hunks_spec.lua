@@ -21,7 +21,46 @@ local function base_range(buffer, first, last)
 	return { hunks.base_range(hunks.list(baseline, buffer), first, last) }
 end
 
+local function inline(buffer)
+	return hunks.inline(hunks.list(baseline, buffer), baseline, buffer)
+end
+
 local cases = {
+	{
+		name = 'inline: an edited line shows its base line above it, the part that changed marked on both',
+		run = function() return inline('one\ntwo!\nthree\nfour\n') end,
+		expected = { { removed = { 'two' }, lnum = 2, above = true, added = { 2, 2 }, parts = { { old = { 3, 3 }, new = { 3, 4 } } } } },
+	},
+	{
+		name = 'inline: an added line has nothing above it',
+		run = function() return inline('one\ntwo\nnew\nthree\nfour\n') end,
+		expected = { { removed = {}, lnum = 3, above = true, added = { 3, 3 }, parts = {} } },
+	},
+	{
+		name = 'inline: deleted lines show below the line they followed',
+		run = function() return inline('one\nfour\n') end,
+		expected = { { removed = { 'two', 'three' }, lnum = 1, above = false, parts = {} } },
+	},
+	{
+		name = 'inline: lines deleted at the top show above line 1',
+		run = function() return inline('two\nthree\nfour\n') end,
+		expected = { { removed = { 'one' }, lnum = 1, above = true, parts = {} } },
+	},
+	{
+		name = 'inline: lines too different to be the same line have no part marked',
+		run = function() return inline('one\ncompletely else\nthree\nfour\n')[1].parts end,
+		expected = { false },
+	},
+	{
+		name = 'changed_part: the middle that differs, what the ends share left out',
+		run = function() return hunks.changed_part('val amount = 10', 'val amount = 250') end,
+		expected = { old = { 13, 14 }, new = { 13, 15 } },
+	},
+	{
+		name = 'changed_part: never cuts a character in two',
+		run = function() return hunks.changed_part('price é end', 'price è end') end,
+		expected = { old = { 6, 8 }, new = { 6, 8 } },
+	},
 	{
 		name = 'base_range is identity without hunks',
 		run = function() return base_range(baseline, 2, 3) end,

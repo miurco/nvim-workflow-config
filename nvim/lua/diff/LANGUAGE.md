@@ -35,6 +35,9 @@ The margin left of the text where signs and line numbers live. Annotation, never
 **commit window**
 `f`, `:DiffCommit`, or a pick in the project log. Focused float listing the files one commit touched. Keys open a file at the commit, make it the base, yank the hash.
 
+**inline view**
+`<leader>hv`. The buffer showing its own hunks in place: base lines above the disk lines that replaced them, tinted red and green, the changed part of a line stronger. On for one buffer until turned off.
+
 **side by side**
 `<leader>hd`. The base in a window right of the buffer, both in Neovim's diff mode. It follows the buffer window from file to file until closed.
 
