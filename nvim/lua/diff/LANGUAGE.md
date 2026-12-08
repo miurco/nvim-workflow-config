@@ -35,6 +35,9 @@ The margin left of the text where signs and line numbers live. Annotation, never
 **commit window**
 `f`, `:DiffCommit`, or a pick in the project log. Focused float listing the files one commit touched. Keys open a file at the commit, make it the base, yank the hash.
 
+**side by side**
+`<leader>hd`. The base in a window right of the buffer, both in Neovim's diff mode. It follows the buffer window from file to file until closed.
+
 **snapshot buffer**
 A read-only buffer holding a file as it was at a commit, named `file @ hash`, base the commit's parent. Reached with `ctrl-o` in a history picker, `<CR>` in the commit window, or `:DiffOpen`. `<Esc>` leaves it.
 

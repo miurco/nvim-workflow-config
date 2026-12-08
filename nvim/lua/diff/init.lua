@@ -4,6 +4,7 @@ local jump_to = require('diff.jump')
 local pickers = require('diff.pickers')
 local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
+local side_by_side = require('diff.side_by_side')
 local signs = require('diff.signs')
 local snapshot = require('diff.snapshot')
 local shortcuts = require('shortcuts')
@@ -93,6 +94,7 @@ local function load(bufnr, on_done)
 			buffer.baseline = strip_carriage_returns(baseline, bufnr)
 			render(bufnr)
 		end
+		side_by_side.refresh(bufnr)
 		if on_done then on_done() end
 	end)
 end
@@ -263,6 +265,17 @@ local function open_hunk_window()
 	if not opened then vim.notify('no changes, ' .. sides(bufnr)) end
 end
 
+local function base_text(bufnr)
+	local buffer = state[bufnr]
+	if buffer and buffer.baseline then return buffer.baseline, comparison(bufnr).right end
+end
+
+local function toggle_side_by_side()
+	if side_by_side.close() then return end
+	if not base_text(vim.api.nvim_get_current_buf()) then return vim.notify('no base for this buffer') end
+	side_by_side.open(base_text)
+end
+
 local function file_history()
 	local path = path_of(0)
 	local name = vim.fs.basename(path)
@@ -324,6 +337,8 @@ vim.keymap.set('n', '[c', function() return jump(-1) end, { expr = true, desc = 
 shortcuts.entry('git', ']c [c', 'next / previous change')
 vim.keymap.set('n', '<leader>hp', open_hunk_window, { desc = 'Hunk window' })
 shortcuts.entry('git', '<leader>hp', 'hunk window')
+vim.keymap.set('n', '<leader>hd', toggle_side_by_side, { desc = 'Side by side with the base' })
+shortcuts.entry('git', '<leader>hd', 'side by side with the base')
 vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
 vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
 shortcuts.entry('git', '<leader>hh', 'buffer history, or line history of a selection')

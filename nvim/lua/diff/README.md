@@ -35,6 +35,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `]c` | next change |
 | `[c` | previous change |
 | `<leader>hp` | open the hunk window |
+| `<leader>hd` | side by side: the base in a window beside the buffer; again to close |
 | `<leader>hh` | file history, same as `:DiffHistory` |
 | `<leader>hh` (visual) | commits that touched the selected lines, mapped through the hunks to their base line numbers |
 | `<leader>hl` | project log, same as `:DiffLog` |
@@ -55,6 +56,22 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `q` / `<Esc>` | close, go back to where you opened it |
 
 The window snapshots the buffer when it opens; the keys read from that snapshot.
+
+## Side by side
+
+`<leader>hd` puts the base in a window right of the buffer, both in Neovim's own diff mode: changed lines are highlighted on both sides, the changed characters inside them stand out, unchanged stretches fold away, and the two windows scroll together. The buffer is left, the base right, the order the status line reads: `disk ⇄ HEAD`. You stay in the buffer and can keep typing; the comparison follows.
+
+| Key | Action |
+|-----|--------|
+| `]c` / `[c` | next / previous change, Vim's own |
+| `do` | in the buffer: put the base lines back for the change under the cursor |
+| `zR` / `zM` | open every fold / close them again, Vim's own |
+| `<leader>hd` | close, from either window |
+| `q` | close, in the base window |
+
+The base window names what it holds and these keys in its top line. It cannot be edited and no file opens in it.
+
+While it is open it follows the buffer window: open another file there, by any means, and the base window shows that file's base. A new base (`:DiffBase`, a commit made elsewhere) shows in it at once. Closing it, or closing the buffer window, leaves diff mode everywhere in the tab page, also in a buffer that left the window earlier.
 
 ## The base
 
@@ -119,6 +136,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `highlights.lua` | default highlight links that survive a colourscheme change |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
+| `side_by_side.lua` | the base in a window beside the buffer, in Neovim's diff mode; knows nothing about git |
 | `register.lua` | one yank that also fills the system clipboard when `'clipboard'` says so |
 | `jump.lua` | where `]c` and `[c` land, pure |
 | `hunk_window.lua` | the hunk window: which hunk is shown and what its keys do |
