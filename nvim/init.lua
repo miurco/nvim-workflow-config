@@ -27,8 +27,7 @@ require('config.find')
 -- require('config.autocmds')
 require('lsp')
 
--- Set colorscheme
--- vim.cmd.colorscheme('habamax')
+vim.cmd.colorscheme('monokai')
 
 vim.opt.number = true
 -- vim.opt.relativenumber = true
