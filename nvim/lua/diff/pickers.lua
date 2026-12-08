@@ -1,3 +1,4 @@
+local delta = require('diff.delta')
 local fzf = require('fzf')
 local window = require('diff.window')
 local shortcuts = require('shortcuts')
@@ -5,13 +6,16 @@ local shortcuts = require('shortcuts')
 local COMMIT_FORMAT = "--format='%C(yellow)%h%Creset %s%n%an, %ar%n'"
 local HISTORY_KEYS = 'enter: compare   ctrl-o: open file at commit   ctrl-p: toggle preview'
 local LOG_KEYS = 'enter: files of the commit   ctrl-p: toggle preview'
+local CHANGES_KEYS = 'ctrl-d ctrl-u: scroll the diff   esc: close'
+local STATUS_COLOUR = { A = 32, ['?'] = 32, M = 33, R = 33, D = 31 }
 shortcuts.window('git', 'history picker', HISTORY_KEYS)
 shortcuts.window('git', 'project log', LOG_KEYS)
+shortcuts.window('git', 'changes picker', CHANGES_KEYS)
 
 local M = {}
 
-local function run(title, args, lines, size, on_pick)
-	local opts = vim.tbl_extend('force', window.STYLE, size, { title = title })
+local function run(title, args, lines, float, on_pick)
+	local opts = vim.tbl_extend('force', window.STYLE, float, { title = title })
 	fzf.run(vim.list_extend({ '--layout=reverse' }, args), on_pick, lines, opts)
 end
 
@@ -34,6 +38,29 @@ end
 
 function M.log(title, lines, preview, on_pick)
 	commits(title, lines, preview, '--header=' .. LOG_KEYS, on_pick)
+end
+
+local function open_nothing() end
+
+local function change_line(file)
+	return ('\27[%dm%s\27[0m\t%s'):format(STATUS_COLOUR[file.status] or 0, file.status, file.relpath)
+end
+
+function M.changes(title, changes, compared_with)
+	local revision = table.concat(vim.tbl_map(vim.fn.shellescape, compared_with), ' ')
+	local diff = 'git diff ' .. revision .. ' -- {2} | ' .. delta.in_a_preview
+	local whole_file = 'bat --style=numbers --color=always -- {2}'
+	run(title, {
+		'--ansi',
+		'--prompt=changes> ',
+		'--delimiter=\t',
+		'--tabstop=4',
+		'--with-shell=sh -c',
+		'--footer=' .. CHANGES_KEYS,
+		"--preview=if [ {1} = '?' ]; then " .. whole_file .. '; else ' .. diff .. '; fi',
+		'--preview-window=right,60%',
+		'--bind=ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up,enter:ignore',
+	}, vim.tbl_map(change_line, changes.files), { cwd = changes.root }, open_nothing)
 end
 
 local function quoted(text)

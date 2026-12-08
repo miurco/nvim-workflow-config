@@ -290,6 +290,17 @@ local function toggle_inline()
 	if #buffer.hunks == 0 then vim.notify('no changes, ' .. sides(bufnr)) end
 end
 
+local function changes()
+	local bufnr = vim.api.nvim_get_current_buf()
+	local directory = is_file_buffer(bufnr) and current_directory() or vim.fn.getcwd()
+	local against = 'disk ⇄ ' .. label(base).text
+	git.changes(directory, base, function(found)
+		if not found then return vim.notify('no repository here') end
+		if #found.files == 0 then return vim.notify('no changes, ' .. against) end
+		pickers.changes('changes · ' .. against, found, git.compared_with(base))
+	end)
+end
+
 local function file_history()
 	local path = path_of(0)
 	local name = vim.fs.basename(path)
@@ -355,6 +366,8 @@ vim.keymap.set('n', '<leader>hd', toggle_side_by_side, { desc = 'Side by side wi
 shortcuts.entry('git', '<leader>hd', 'side by side with the base')
 vim.keymap.set('n', '<leader>hv', toggle_inline, { desc = 'Inline view' })
 shortcuts.entry('git', '<leader>hv', 'inline view: the changes shown in the buffer, on / off')
+vim.keymap.set('n', '<leader>hc', changes, { desc = 'Changes' })
+shortcuts.entry('git', '<leader>hc', 'changes: the files that differ from the base')
 vim.keymap.set('n', '<leader>hh', file_history, { desc = 'File history' })
 vim.keymap.set('x', '<leader>hh', selection_history, { desc = 'History of the selection' })
 shortcuts.entry('git', '<leader>hh', 'buffer history, or line history of a selection')
@@ -362,6 +375,7 @@ vim.keymap.set('n', '<leader>hl', project_log, { desc = 'Project log' })
 shortcuts.entry('git', '<leader>hl', 'project log')
 vim.api.nvim_create_user_command('DiffHistory', file_history, { desc = 'Commits that touched this file' })
 vim.api.nvim_create_user_command('DiffLog', project_log, { desc = 'Every commit, newest first' })
+vim.api.nvim_create_user_command('DiffChanges', changes, { desc = 'Files that differ from the base' })
 vim.api.nvim_create_user_command('DiffInline', toggle_inline, { desc = 'Show the changes in the buffer, on / off' })
 vim.api.nvim_create_user_command('DiffCommit', function(opts)
 	show_commit(opts.args)

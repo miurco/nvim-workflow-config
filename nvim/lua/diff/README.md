@@ -29,6 +29,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `:DiffOpen <rev>` | open this file as it was at `<rev>`, read-only, compared against `<rev>^` |
 | `:DiffCommit <rev>` | the commit window: every file `<rev>` touched |
 | `:DiffLog` | fzf list of every commit in the repository; picking one opens its commit window |
+| `:DiffChanges` | fzf list of the files that differ from the base, same as `<leader>hc` |
 | `:DiffInline` | the inline view on or off for this buffer, same as `<leader>hv` |
 
 | Key | Action |
@@ -38,6 +39,7 @@ Add and change share the glyph and differ only in colour, so the column stays re
 | `<leader>hp` | open the hunk window |
 | `<leader>hv` | inline view: every change shown in the buffer itself; again to turn it off |
 | `<leader>hd` | side by side: the base in a window beside the buffer; again to close |
+| `<leader>hc` | the changes picker: every file that differs from the base |
 | `<leader>hh` | file history, same as `:DiffHistory` |
 | `<leader>hh` (visual) | commits that touched the selected lines, mapped through the hunks to their base line numbers |
 | `<leader>hl` | project log, same as `:DiffLog` |
@@ -69,7 +71,7 @@ The window snapshots the buffer when it opens; the keys read from that snapshot.
 
 The buffer stays the buffer: you keep editing, the view follows what you type, a new base redraws it, and `]c` / `[c` walk the changes as before. It is on for the buffer you asked in, until `<leader>hv` again.
 
-The tints are kept in `tints.lua`. To change them set `DiffInlineAdded`, `DiffInlineAddedPart`, `DiffInlineRemoved` or `DiffInlineRemovedPart` in `config/highlights.lua`. The removed lines carry no syntax colours.
+The tints are the ones the changes picker's preview uses, kept in `tints.lua`. To change them set `DiffInlineAdded`, `DiffInlineAddedPart`, `DiffInlineRemoved` or `DiffInlineRemovedPart` in `config/highlights.lua`. The removed lines carry no syntax colours.
 
 ## Side by side
 
@@ -86,6 +88,27 @@ The tints are kept in `tints.lua`. To change them set `DiffInlineAdded`, `DiffIn
 The base window names what it holds and these keys in its top line. It cannot be edited and no file opens in it.
 
 While it is open it follows the buffer window: open another file there, by any means, and the base window shows that file's base. A new base (`:DiffBase`, a commit made elsewhere) shows in it at once. Closing it, or closing the buffer window, leaves diff mode everywhere in the tab page, also in a buffer that left the window earlier.
+
+## Changes
+
+`<leader>hc` or `:DiffChanges` lists every file that differs between disk and the base, in an fzf float: against `HEAD` that is all local work, staged or not. Files git does not know yet are listed too. It opens only when asked for, never by itself.
+
+| Mark | Meaning |
+|------|---------|
+| `M` | modified |
+| `A` | added |
+| `D` | deleted |
+| `R` | renamed |
+| `?` | not known to git yet |
+
+The right pane is the diff of the file under the cursor against the base, drawn by `delta`: the code keeps its syntax colours on both removed and added lines, which are tinted in a soft red and green, and each line carries its number on both sides. The frame is the colour of the float's border. These colours are in `delta.lua`. For a `?` file it is the file itself.
+
+| Key | Action |
+|-----|--------|
+| `ctrl-d` / `ctrl-u` | scroll the diff |
+| `<Esc>` | close |
+
+The list is for reading: moving through it shows each file's diff, and nothing opens from it. It follows the base: after `:DiffBase main` it is everything this branch changed, after `:DiffBase index` only what is not staged yet.
 
 ## The base
 
@@ -144,14 +167,15 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | File | Purpose |
 |------|---------|
 | `init.lua` | state, the base per buffer, autocommands, commands and keys |
-| `git.lua` | the baseline via `git show <base>:<file>`, histories and commits via `git log` / `git show`, async |
+| `git.lua` | the baseline via `git show <base>:<file>`, histories and commits via `git log` / `git show`, the changed files via `git diff --name-status`, async |
 | `hunks.lua` | baseline vs buffer to a hunk list, and the signs, starts, `-`/`+` lines and inline view of it, pure |
 | `signs.lua` | extmarks in the gutter |
 | `highlights.lua` | default highlight links that survive a colourscheme change |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
-| `pickers.lua` | the fzf lists for revisions and commits, and their preview commands |
+| `pickers.lua` | the fzf lists for revisions, commits and changed files, and their preview commands |
+| `delta.lua` | the `delta` command line for a preview pane: its colours, soft on a dark float |
 | `inline.lua` | the inline view: base lines as virtual lines, tints on disk lines |
-| `tints.lua` | the red and green behind removed and added lines |
+| `tints.lua` | the red and green behind removed and added lines, shared by the inline view and the preview |
 | `side_by_side.lua` | the base in a window beside the buffer, in Neovim's diff mode; knows nothing about git |
 | `register.lua` | one yank that also fills the system clipboard when `'clipboard'` says so |
 | `jump.lua` | where `]c` and `[c` land, pure |
@@ -168,4 +192,4 @@ Staging, resetting and blame. The module answers *where did I change this, and f
 
 ## Requires
 
-Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`. Its windows register their keys with `shortcuts`. Built against 0.13 nightly.
+Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`; the pickers need `fzf`, and the changes picker `delta` and `bat` for its preview. Its windows register their keys with `shortcuts`. Built against 0.13 nightly.

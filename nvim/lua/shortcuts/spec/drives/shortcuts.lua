@@ -58,7 +58,7 @@ local explore = require('explore')
 h.check('every capability registers itself, listed in alphabetical order', names(), { 'explore', 'find', 'git', 'grep', 'shortcuts' })
 h.check('git: its entries first, then a row for each of its windows, in alphabetical order',
 	vim.tbl_map(function(row) return row.label end, rows_of('git')),
-	{ 'entry', 'commit window', 'history picker', 'hunk window', 'project log', 'side by side', 'snapshot buffer' })
+	{ 'entry', 'changes picker', 'commit window', 'history picker', 'hunk window', 'project log', 'side by side', 'snapshot buffer' })
 h.check('an entry is the key and what it opens', row_of('find', 'entry'), { '<leader>p find files' })
 
 h.open('f.txt')

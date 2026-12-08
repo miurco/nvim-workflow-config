@@ -1,6 +1,7 @@
 local M = {}
 
 local STAGED = 'index'
+local UNTRACKED = '?'
 local LOG_FORMAT = '--format=%h%x09%ar%x09%an%x09%s'
 
 local MOST_AT_ONCE = 8
@@ -83,23 +84,47 @@ function M.log(path, on_done)
 	commits(path, on_done, function() return { '-n', '300' } end)
 end
 
+local function file(root, status, relpath)
+	return { status = status, relpath = relpath, path = root .. '/' .. relpath }
+end
+
+local function files_in(root, lines)
+	local files = {}
+	for _, line in ipairs(lines) do
+		local fields = vim.split(line, '\t', { plain = true })
+		if #fields >= 2 then table.insert(files, file(root, fields[1]:sub(1, 1), fields[#fields])) end
+	end
+	return files
+end
+
 local function parse_commit(root, lines)
 	local hash, subject = lines[1]:match('^(%x+)\t(.*)$')
-	local files = {}
-	for index = 2, #lines do
-		local fields = vim.split(lines[index], '\t', { plain = true })
-		local relpath = fields[#fields]
-		if #fields >= 2 then
-			table.insert(files, { status = fields[1]:sub(1, 1), relpath = relpath, path = root .. '/' .. relpath })
-		end
-	end
-	return { hash = hash, subject = subject, files = files }
+	return { hash = hash, subject = subject, files = files_in(root, vim.list_slice(lines, 2)) }
 end
 
 function M.commit(path, revision, on_done)
 	in_repository(path, on_done, function(root)
 		git(root, { 'show', '--name-status', '--format=%h%x09%s', M.commit_of(revision) }, function(out)
 			on_done(out.code == 0 and parse_commit(root, lines_of(out)) or nil)
+		end)
+	end)
+end
+
+function M.compared_with(base)
+	return base == STAGED and {} or { base }
+end
+
+function M.changes(directory, base, on_done)
+	repository_root(directory, function(root)
+		if not root then return on_done(nil) end
+		git(root, vim.list_extend({ 'diff', '--name-status' }, M.compared_with(base)), function(tracked)
+			git(root, { 'ls-files', '--others', '--exclude-standard' }, function(untracked)
+				local files = files_in(root, lines_of(tracked))
+				for _, relpath in ipairs(lines_of(untracked)) do
+					if relpath ~= '' then table.insert(files, file(root, UNTRACKED, relpath)) end
+				end
+				on_done({ root = root, files = files })
+			end)
 		end)
 	end)
 end
