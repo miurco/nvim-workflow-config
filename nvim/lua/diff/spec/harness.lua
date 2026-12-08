@@ -48,6 +48,14 @@ function M.without_colour(line)
 	return (line:gsub('\27%[[%d;]*m', ''))
 end
 
+function M.shortcuts(capability, label)
+	for _, group in ipairs(require('shortcuts').groups()) do
+		for _, row in ipairs(group.name == capability and group.rows or {}) do
+			if row.label == label then return table.concat(row.shortcuts, '   ') end
+		end
+	end
+end
+
 function M.last_message()
 	return vim.trim(vim.fn.execute('messages')):match('[^\n]*$')
 end
