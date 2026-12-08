@@ -3,13 +3,27 @@ local M = {}
 local STAGED = 'index'
 local LOG_FORMAT = '--format=%h%x09%ar%x09%an%x09%s'
 
+local MOST_AT_ONCE = 8
+
 local repository_roots = {}
+local waiting, running = {}, 0
+
+local function start_the_next()
+	if running >= MOST_AT_ONCE or #waiting == 0 then return end
+	local call = table.remove(waiting, 1)
+	vim.system(call.command, { text = true }, function(out)
+		vim.schedule(function()
+			running = running - 1
+			start_the_next()
+			call.on_done(out)
+		end)
+	end)
+	running = running + 1
+end
 
 local function git(cwd, args, on_done)
-	local command = vim.list_extend({ 'git', '-C', cwd }, args)
-	vim.system(command, { text = true }, function(out)
-		vim.schedule(function() on_done(out) end)
-	end)
+	table.insert(waiting, { command = vim.list_extend({ 'git', '-C', cwd }, args), on_done = on_done })
+	start_the_next()
 end
 
 local function repository_root(directory, on_done)
