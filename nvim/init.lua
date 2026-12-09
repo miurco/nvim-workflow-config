@@ -64,6 +64,8 @@ require('buffers')
 
 require('explore')
 
+require('jar')
+
 -- Change signs in the gutter; :DiffBase picks the revision
 require('diff')
 

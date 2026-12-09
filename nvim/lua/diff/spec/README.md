@@ -6,7 +6,7 @@ Run everything from `nvim/`:
 lua/diff/spec/run.sh
 ```
 
-About a minute and a half. It needs `git`, `fd`, `rg`, `fzf`, `bat` and `delta` on `PATH`, because some checks run the very shell lines the pickers run. Prints one `ok` or `FAIL` line per check, `all green` at the end, exit code 1 on any failure. Nothing touches your repositories: the script builds a throwaway one in a temp directory and deletes it afterwards.
+About a minute and a half. It needs `git`, `fd`, `rg`, `fzf`, `bat`, `delta`, `zip` and `unzip` on `PATH`, because some checks run the very shell lines the modules run. Prints one `ok` or `FAIL` line per check, `all green` at the end, exit code 1 on any failure. Nothing touches your repositories: the script builds a throwaway one in a temp directory and deletes it afterwards.
 
 ## Two kinds of check
 
