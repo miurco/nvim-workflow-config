@@ -54,6 +54,7 @@ vim.api.nvim_create_autocmd({ 'WinEnter', 'WinLeave' }, {
 vim.o.signcolumn= "yes"
 vim.o.laststatus = 3
 vim.o.pumblend = 20
+vim.opt.completeopt = { 'menuone', 'noselect', 'popup' }
 
 
 vim.opt.ignorecase = true

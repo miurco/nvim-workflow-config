@@ -1,6 +1,3 @@
--- Load individual LSP server configurations with autostart disabled
--- NOTE: We only define the configs here, but don't call vim.lsp.enable()
--- This ensures LSPs won't start automatically. Use :LspStart to activate manually.
 require('lsp.clangd')
 require('lsp.rust_analyzer')
 require('lsp.lua_ls')
@@ -9,6 +6,9 @@ require('lsp.jdtls')
 require('lsp.ts_ls')
 require('lsp.gopls')
 require('lsp.bashls')
+
+local STARTS_WITH_ITS_FILETYPE = { 'kotlin_language_server' }
+vim.lsp.enable(STARTS_WITH_ITS_FILETYPE)
 
 -- Set LSP float window borders
 -- vim.lsp.handlers['textDocument/hover'] = vim.lsp.with(vim.lsp.handlers.hover, { border = vim.g.border_style })

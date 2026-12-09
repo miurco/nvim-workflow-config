@@ -8,6 +8,5 @@ vim.lsp.config.kotlin_language_server = {
     '.git',
   },
   filetypes = { 'kotlin' },
-  autostart = false,
   settings = {},
 }

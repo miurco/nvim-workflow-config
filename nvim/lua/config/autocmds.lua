@@ -47,6 +47,10 @@ vim.api.nvim_create_autocmd('LspAttach', {
 				end, vim.tbl_extend('force', opts, { desc = 'LSP: Toggle inlay hints' }))
 			end
 			
+			if client:supports_method('textDocument/completion') then
+				vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = true })
+			end
+
 			-- Document highlight: highlight references to symbol under cursor
 			if client:supports_method('textDocument/documentHighlight') then
 				local highlight_augroup = vim.api.nvim_create_augroup('lsp_document_highlight', { clear = false })
