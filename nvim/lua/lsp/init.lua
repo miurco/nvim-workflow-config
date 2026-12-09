@@ -4,6 +4,7 @@ local STARTS_WITH_ITS_FILETYPE = {
 	'docker_language_server',
 	'gopls',
 	'kotlin_language_server',
+	'pyright',
 	'rust_analyzer',
 	'ts_ls',
 }

@@ -13,6 +13,7 @@ Loaded from `nvim/init.lua` with `require('lsp')`.
 | Dockerfile | `docker_language_server` | `docker-language-server` | with the file |
 | Go | `gopls` | `gopls`, and `go` itself | with the file |
 | Kotlin | `kotlin_language_server` | `kotlin-lsp` | with the file |
+| Python | `pyright` | `pyright-langserver` | with the file |
 | Rust | `rust_analyzer` | `rust-analyzer` | with the file |
 | TypeScript, JavaScript | `ts_ls` | `typescript-language-server` | with the file |
 | Lua | `lua_ls` | `lua-language-server` | after `:lsp enable lua_ls` |

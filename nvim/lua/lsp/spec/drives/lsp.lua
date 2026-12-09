@@ -15,19 +15,21 @@ local function starts_for(filetype)
 end
 
 h.check('each language server is configured in its own file', configured(),
-	{ 'bashls', 'clangd', 'docker_language_server', 'gopls', 'jdtls', 'kotlin_language_server', 'lua_ls', 'rust_analyzer', 'ts_ls' })
+	{ 'bashls', 'clangd', 'docker_language_server', 'gopls', 'jdtls', 'kotlin_language_server', 'lua_ls', 'pyright', 'rust_analyzer', 'ts_ls' })
 
 h.check('each file says how its server is started',
 	vim.tbl_filter(function(name) return type(vim.lsp.config[name].cmd) ~= 'table' end, configured()), {})
 
-h.check('a server starts by itself for bash, C, C++, Docker, Go, Kotlin, Rust and TypeScript',
+h.check('a server starts by itself for bash, C, C++, Docker, Go, Kotlin, Python, Rust and TypeScript',
 	{
 		sh = starts_for('sh'), c = starts_for('c'), cpp = starts_for('cpp'), dockerfile = starts_for('dockerfile'),
-		go = starts_for('go'), kotlin = starts_for('kotlin'), rust = starts_for('rust'), typescript = starts_for('typescript'),
+		go = starts_for('go'), kotlin = starts_for('kotlin'), python = starts_for('python'), rust = starts_for('rust'),
+		typescript = starts_for('typescript'),
 	},
 	{
 		sh = { 'bashls' }, c = { 'clangd' }, cpp = { 'clangd' }, dockerfile = { 'docker_language_server' },
-		go = { 'gopls' }, kotlin = { 'kotlin_language_server' }, rust = { 'rust_analyzer' }, typescript = { 'ts_ls' },
+		go = { 'gopls' }, kotlin = { 'kotlin_language_server' }, python = { 'pyright' }, rust = { 'rust_analyzer' },
+		typescript = { 'ts_ls' },
 	})
 
 h.check('the servers for Lua and Java wait to be asked', { starts_for('lua'), starts_for('java') }, { {}, {} })
