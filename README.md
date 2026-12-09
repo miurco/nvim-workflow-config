@@ -3,6 +3,7 @@
 ## Contents
 
 - [Tmux + Nvim Navigation](TMUX_NVIM_NAVIGATION.md)
+- [Change signs in the gutter](nvim/lua/diff/README.md)
 
 ## Core Philosophy
 
