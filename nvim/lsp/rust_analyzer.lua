@@ -1,4 +1,4 @@
-vim.lsp.config.rust_analyzer = {
+return {
   cmd = { 'rust-analyzer' },
   root_markers = { 
     'Cargo.toml',
@@ -6,13 +6,12 @@ vim.lsp.config.rust_analyzer = {
     '.git',
   },
   filetypes = { 'rust' },
-  autostart = true,
   settings = {
     ['rust-analyzer'] = {
       cargo = {
         allFeatures = true,
       },
-      checkOnSave = {
+      check = {
         command = 'clippy',
       },
       procMacro = {

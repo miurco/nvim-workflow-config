@@ -12,7 +12,7 @@ vim.api.nvim_create_user_command('LspInfo', function()
       print("Client: " .. client.name .. " (id: " .. client.id .. ")")
       print("  Root dir: " .. (client.root_dir or "N/A"))
       print("  Filetypes: " .. table.concat(client.config.filetypes or {}, ", "))
-      print("  Autostart: " .. tostring(client.config.autostart ~= false))
+      print("  Autostart: " .. tostring(vim.lsp.is_enabled(client.name)))
       print("")
     end
   end

@@ -1,8 +1,7 @@
-vim.lsp.config.ts_ls = {
+return {
   cmd = { 'typescript-language-server', '--stdio' },
   root_markers = { 'package.json', 'tsconfig.json', 'jsconfig.json', '.git' },
   filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
-  autostart = true,
   single_file_support = true,
   settings = {
     typescript = {

@@ -1,4 +1,4 @@
-vim.lsp.config.clangd = {
+return {
   cmd = { 
     'clangd',
     '--background-index',
@@ -14,5 +14,4 @@ vim.lsp.config.clangd = {
     '.git',
   },
   filetypes = { 'c', 'cpp', 'objc', 'objcpp', 'cuda' },
-  autostart = true,
 }

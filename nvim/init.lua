@@ -24,7 +24,6 @@ require('config.keymaps')
 require('config.cmdline')
 require('config.find')
 require('config.commands')
-require('config.autocmds')
 require('lsp')
 
 vim.cmd.colorscheme('monokai')

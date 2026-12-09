@@ -1,8 +1,7 @@
-vim.lsp.config.lua_ls = {
+return {
   cmd = { 'lua-language-server', '--stdio'},
   root_markers = { '.git', '.luarc.json', '.luarc.jsonc' },
   filetypes = { 'lua' },
-  autostart = true,
   settings = {
     Lua = {
       -- Make the server aware of Neovim runtime files

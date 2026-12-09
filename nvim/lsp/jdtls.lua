@@ -1,4 +1,4 @@
-vim.lsp.config.jdtls = {
+return {
   cmd = { 'jdtls' },
   root_markers = { 
     'pom.xml',
@@ -9,7 +9,6 @@ vim.lsp.config.jdtls = {
     '.git',
   },
   filetypes = { 'java' },
-  autostart = false,
   settings = {
     java = {
       signatureHelp = { enabled = true },

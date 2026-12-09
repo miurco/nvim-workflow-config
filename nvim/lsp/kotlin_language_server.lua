@@ -1,4 +1,4 @@
-vim.lsp.config.kotlin_language_server = {
+return {
   cmd = { 'kotlin-lsp', '--stdio' },
   root_markers = { 
     'settings.gradle.kts',

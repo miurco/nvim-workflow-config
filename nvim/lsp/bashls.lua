@@ -1,8 +1,7 @@
-vim.lsp.config.bashls = {
+return {
   cmd = { 'bash-language-server', 'start' },
   root_markers = { '.git' },
   filetypes = { 'sh', 'bash' },
-  autostart = true,
   single_file_support = true,
   settings = {
     bashIde = {

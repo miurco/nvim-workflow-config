@@ -1,4 +1,4 @@
-vim.lsp.config.gopls = {
+return {
   cmd = { 'gopls' },
   root_markers = {
     'go.work',
@@ -6,7 +6,6 @@ vim.lsp.config.gopls = {
     '.git',
   },
   filetypes = { 'go', 'gomod', 'gowork', 'gotmpl' },
-  autostart = true,
   settings = {
     gopls = {
       analyses = {
