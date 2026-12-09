@@ -105,10 +105,12 @@ The right pane is the diff of the file under the cursor against the base, drawn 
 
 | Key | Action |
 |-----|--------|
+| `tab` | mark the file, and move to the next |
+| `<CR>` | send the marked files to the quickfix list, or the one under the cursor when none is marked |
 | `ctrl-d` / `ctrl-u` | scroll the diff |
 | `<Esc>` | close |
 
-The list is for reading: moving through it shows each file's diff, and nothing opens from it. It follows the base: after `:DiffBase main` it is everything this branch changed, after `:DiffBase index` only what is not staged yet.
+Moving through the list shows each file's diff. `<CR>` fills the quickfix list, named after the comparison, opens it and shows its first file; `<C-n>` and `<C-p>` then walk the files. Each entry says what happened to the file. A deleted file is left out, since there is nothing on disk to open. It follows the base: after `:DiffBase main` it is everything this branch changed, after `:DiffBase index` only what is not staged yet.
 
 ## The base
 
@@ -173,6 +175,7 @@ A file the base revision never knew, including an untracked one, has an empty ba
 | `highlights.lua` | default highlight links that survive a colourscheme change |
 | `snapshot.lua` | a read-only buffer holding a file at a revision |
 | `pickers.lua` | the fzf lists for revisions, commits and changed files, and their preview commands |
+| `quickfix.lua` | the changed files picked in the changes picker, as a quickfix list |
 | `delta.lua` | the `delta` command line for a preview pane: its colours, soft on a dark float |
 | `inline.lua` | the inline view: base lines as virtual lines, tints on disk lines |
 | `tints.lua` | the red and green behind removed and added lines, shared by the inline view and the preview |
@@ -192,4 +195,4 @@ Staging, resetting and blame. The module answers *where did I change this, and f
 
 ## Requires
 
-Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`; the pickers need `fzf`, and the changes picker `delta` and `bat` for its preview. Its windows register their keys with `shortcuts`. Built against 0.13 nightly.
+Neovim with `vim.text.diff`, `vim.system` and `vim.uv`, plus `git` on `PATH`; the pickers need `fzf`, and the changes picker `delta` and `bat` for its preview. Its windows register their keys with `shortcuts`, and the quickfix list opens its first file in the window `file_window` names. Built against 0.13 nightly.

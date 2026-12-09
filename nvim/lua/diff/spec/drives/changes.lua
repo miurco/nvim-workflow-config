@@ -3,7 +3,7 @@ local fzf = require('fzf')
 local STYLE = require('diff.window').STYLE
 require('diff')
 
-local KEYS = 'ctrl-d ctrl-u: scroll the diff   esc: close'
+local KEYS = 'tab: mark   enter: quickfix   ctrl-d ctrl-u: scroll'
 local root = h.git('rev-parse --show-toplevel')
 
 local function windows()
@@ -26,6 +26,26 @@ end
 
 local function preview_of(status, relpath)
 	return h.without_colour(raw_preview_of(status, relpath))
+end
+
+local function quickfix()
+	local list = vim.fn.getqflist({ title = 1, items = 1 })
+	local files = vim.tbl_map(function(item)
+		return { vim.fn.fnamemodify(vim.api.nvim_buf_get_name(item.bufnr), ':t'), item.lnum, item.text }
+	end, list.items)
+	return { list.title, files }
+end
+
+local function shows_the_quickfix_window()
+	return vim.iter(windows()):any(function(window) return vim.fn.win_gettype(window) == 'quickfix' end)
+end
+
+local function pick(lines)
+	vim.cmd('cclose | %bwipeout!')
+	fzf.pick = lines
+	h.press(' hc')
+	h.wait(800)
+	fzf.pick = nil
 end
 
 fzf.pick = nil
@@ -53,16 +73,30 @@ h.check('removed and added lines are tinted softly, not in delta\'s own red and 
 		raw_preview_of('M', 'f.txt'):find(background(63, 0, 1), 1, true), raw_preview_of('M', 'f.txt'):find(background(0, 40, 0), 1, true) },
 	{ true, true, nil, nil })
 h.check('and the whole file for one git does not know', preview_of('?', 'new.txt'):find('untracked', 1, true) ~= nil, true)
-h.check('ctrl-d and ctrl-u scroll the diff; enter does nothing, the list is for reading',
-	fzf.has('--bind=ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up,enter:ignore'), true)
+h.check('tab marks as many files as wanted, ctrl-d and ctrl-u scroll the diff',
+	{ fzf.has('--multi'), fzf.has('--bind=ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up') }, { true, true })
 h.check('the float is a see-through layer, like the diff window',
 	{ fzf.last().opts.winblend, fzf.last().opts.winhighlight }, { STYLE.winblend, STYLE.winhighlight })
 
-fzf.pick = 'M\tf.txt'
-h.press(' hc')
-h.wait(800)
-h.check('a pick opens nothing', { vim.fn.expand('%'), #windows() }, { '', 1 })
-fzf.pick = nil
+pick({ 'M\tf.txt', '?\tnew.txt' })
+h.check('enter sends the marked files to the quickfix list, named after the comparison',
+	quickfix(), { 'changes · disk ⇄ HEAD', { { 'f.txt', 1, 'modified' }, { 'new.txt', 1, 'not known to git yet' } } })
+h.check('the list is shown and the first file is opened', { shows_the_quickfix_window(), vim.fn.expand('%:t') }, { true, 'f.txt' })
+
+pick('A\tstaged.txt')
+h.check('with nothing marked, the file under the cursor goes there alone',
+	quickfix(), { 'changes · disk ⇄ HEAD', { { 'staged.txt', 1, 'added' } } })
+
+vim.fn.delete('f.txt')
+pick({ 'D\tf.txt', '?\tnew.txt' })
+h.check('a file that is gone from disk is left out', quickfix()[2], { { 'new.txt', 1, 'not known to git yet' } })
+
+pick('D\tf.txt')
+h.check('and when none of the marked is on disk it says so, and the list stays as it was',
+	{ h.last_message(), vim.tbl_map(function(item) return item.text end, vim.fn.getqflist()) },
+	{ 'none of the marked files is on disk', { 'not known to git yet' } })
+vim.cmd('cclose | %bwipeout!')
+vim.fn.writefile({ 'one', 'TWO', 'three', 'FOUR' }, 'f.txt')
 
 vim.cmd('DiffBase index')
 h.wait(800)

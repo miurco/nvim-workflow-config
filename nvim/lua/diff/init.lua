@@ -2,6 +2,7 @@ local git = require('diff.git')
 local hunks = require('diff.hunks')
 local jump_to = require('diff.jump')
 local pickers = require('diff.pickers')
+local quickfix = require('diff.quickfix')
 local commit_window = require('diff.commit_window')
 local hunk_window = require('diff.hunk_window')
 local inline = require('diff.inline')
@@ -297,7 +298,8 @@ local function changes()
 	git.changes(directory, base, function(found)
 		if not found then return vim.notify('no repository here') end
 		if #found.files == 0 then return vim.notify('no changes, ' .. against) end
-		pickers.changes('changes · ' .. against, found, git.compared_with(base))
+		local title = 'changes · ' .. against
+		pickers.changes(title, found, git.compared_with(base), function(files) quickfix.list(title, files) end)
 	end)
 end
 

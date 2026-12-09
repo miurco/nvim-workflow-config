@@ -6,7 +6,7 @@ local shortcuts = require('shortcuts')
 local COMMIT_FORMAT = "--format='%C(yellow)%h%Creset %s%n%an, %ar%n'"
 local HISTORY_KEYS = 'enter: compare   ctrl-o: open file at commit   ctrl-p: toggle preview'
 local LOG_KEYS = 'enter: files of the commit   ctrl-p: toggle preview'
-local CHANGES_KEYS = 'ctrl-d ctrl-u: scroll the diff   esc: close'
+local CHANGES_KEYS = 'tab: mark   enter: quickfix   ctrl-d ctrl-u: scroll'
 local STATUS_COLOUR = { A = 32, ['?'] = 32, M = 33, R = 33, D = 31 }
 shortcuts.window('git', 'history picker', HISTORY_KEYS)
 shortcuts.window('git', 'project log', LOG_KEYS)
@@ -40,18 +40,23 @@ function M.log(title, lines, preview, on_pick)
 	commits(title, lines, preview, '--header=' .. LOG_KEYS, on_pick)
 end
 
-local function open_nothing() end
-
 local function change_line(file)
 	return ('\27[%dm%s\27[0m\t%s'):format(STATUS_COLOUR[file.status] or 0, file.status, file.relpath)
 end
 
-function M.changes(title, changes, compared_with)
+local function files_of(lines, files)
+	local by_line = {}
+	for _, file in ipairs(files) do by_line[file.status .. '\t' .. file.relpath] = file end
+	return vim.tbl_map(function(line) return by_line[line] end, lines)
+end
+
+function M.changes(title, changes, compared_with, on_pick)
 	local revision = table.concat(vim.tbl_map(vim.fn.shellescape, compared_with), ' ')
 	local diff = 'git diff ' .. revision .. ' -- {2} | ' .. delta.in_a_preview
 	local whole_file = 'bat --style=numbers --color=always -- {2}'
 	run(title, {
 		'--ansi',
+		'--multi',
 		'--prompt=changes> ',
 		'--delimiter=\t',
 		'--tabstop=4',
@@ -59,8 +64,10 @@ function M.changes(title, changes, compared_with)
 		'--footer=' .. CHANGES_KEYS,
 		"--preview=if [ {1} = '?' ]; then " .. whole_file .. '; else ' .. diff .. '; fi',
 		'--preview-window=right,60%',
-		'--bind=ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up,enter:ignore',
-	}, vim.tbl_map(change_line, changes.files), { cwd = changes.root }, open_nothing)
+		'--bind=ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up',
+	}, vim.tbl_map(change_line, changes.files), { cwd = changes.root }, function(lines)
+		on_pick(files_of(lines, changes.files))
+	end)
 end
 
 local function quoted(text)
